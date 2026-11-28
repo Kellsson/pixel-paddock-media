@@ -394,7 +394,7 @@ def render_duel(du, plan, name, cards_before, cards_after, calls, mood_split=Non
                     c = du.cars[i]; sx, sy = scr[i]; lx = int(round(sx)) - tw(c["code"]) // 2
                     ly = int(round(sy - px * .6 - 8)) if up else int(round(sy + px * .6 + 3))
                     d.rectangle([lx - 1, ly - 1, lx + tw(c["code"]), ly + 5], fill=BG)
-                    tx(d, lx, ly, c["code"], INK if up else MUT); avoid.append((c["code"], sx, ly + 2, 8))
+                    tx(d, lx, ly, c["code"], team_col(c["team"])); avoid.append((c["code"], sx, ly + 2, 8))
                 im, av = duel_hud(im, du, t, [pp[3] for pp in poses], li, gap_m); avoid += av
                 im, av = minimap(im, du, t); avoid += av
                 im = apply_calls(im, {"call": s["call"], "_place": s.setdefault("_place", {})}, fr, anchors, avoid, (name, si))
