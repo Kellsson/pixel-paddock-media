@@ -20,3 +20,11 @@ Visual licence: the cars are drawn side by side (each on its own half of the tra
 - **Top speed:** OpenF1 `car_data`: ANT 351 km/h, VER 340 km/h on their fastest laps.
 - **Landmarks:** circuit outline (bacinger/f1-circuits, `toolkit/geo/lv.geojson`) aligned to the data line (similarity fit, rms 16 m). Sphere 36.1208 N, 115.1617 W, 157 m diameter (Wikipedia); Bellagio fountain lake ≈ 36.1127 N, 115.1741 W (OSM), drawn as a ~250 × 80 m lake.
 - **Smoothing (display only):** distance-over-time gaussian-smoothed (0.35 s), cars drawn on the shared centre line; delta smoothed 0.25 s. Sector/lap times shown are the official values.
+
+## Qatar 2026 – Russell vs Antonelli (`duels/2026_qatar/duel.mp4`)
+- Session: OpenF1 session 11424 (Qualifying, 28 Nov 2026). RUS 1:21.695 (lap 8, first Q3 run; S 30.173 / 27.514 / 24.008), ANT 1:21.823 (lap 14, final Q3 run; S 30.165 / 27.668 / 23.990). Gap 0.128 s. Confirmed by formula1.com ("his earlier time of 1m 21.695s… 0.128s ahead of Mercedes team mate Antonelli"), RaceFans, crash.net.
+- Sector callouts: official sector times (S1 ANT -0.008, S2 RUS -0.154, S3 ANT -0.018).
+- "ANT closes in T13–T16", "main straight: RUS pulls away": live gap from OpenF1 positions pinned to the sector times (gap ~0.24 s at T13 → ~0.03 s at T16 → 0.128 s at the line); position data ~3.7 Hz, so in-sector gaps are approximate (±~0.05 s).
+- "ANT topped all 3 practices": crash.net, RaceFans, total-motorsport.com. "RUS 6th pole of 2026", "Mercedes front row" (first lock-out since Canada): crash.net, formula1.com.
+- Tow check: OpenF1 positions of all cars during both laps – no car within ~100 m of either driver for most of the lap, so no tow claim.
+- Both cars are Mercedes; ANT is drawn in silver only to tell the two apart (not a livery claim).

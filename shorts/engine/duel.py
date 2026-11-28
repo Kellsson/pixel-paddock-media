@@ -101,7 +101,8 @@ class Duel:
         A, B = self.cars                                 # delta on a fine time grid, lightly smoothed (display only)
         self.tg = np.arange(0, min(A["lap"], B["lap"]), .05)
         dl = np.array([float(np.interp(self.dist(A, t), B["dgrid"], B["Tgrid"])) - t for t in self.tg])
-        self.dl = gsmooth(dl, 5)
+        med = np.array([np.median(dl[max(0, i - 10):i + 11]) for i in range(len(dl))])   # kill single-sample glitches
+        self.dl = gsmooth(med, 5)
     def at(self, d):
         """point + heading on the centre line at distance d"""
         n = len(self.C); f = (d % self.length) / self.length * n
