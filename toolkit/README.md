@@ -29,3 +29,11 @@ make("FP3", rows, "fp3br_reel", gp="SAO PAULO", rookies=("LIN",), insight=["LINE
 ## Other
 - `pixcar.py`: side-view car sprites (1991 McLaren/Williams).
 - The map-replay engine for the shorts lives in `../shorts/engine/`.
+
+## Pixel car library (`cars/`)
+Single source of truth for pixel cars across all reels, posts and shorts (Marius, 29.11.26).
+- `cars/<season>.json`: plain-colour scheme per team (body, accent, wings, detail). No logos or real livery artwork.
+- `cars/__init__.py`: sprite shapes (currently `top` view) and `sprite(team, season, view, scale)`.
+- `python3 -m cars 2026` writes a preview sheet `cars/2026_top.png`.
+- Add a new season by copying the JSON; add new views (side, 3/4) as extra entries in `SHAPES`. Update colours here, never inside a single script.
+- No outline around cars (Marius 29.11.26).

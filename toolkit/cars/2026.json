@@ -1,0 +1,17 @@
+{
+  "season": 2026,
+  "note": "Plain-colour team schemes for pixel cars (no logos, no real livery artwork). body / accent / wings / detail. Update here when a team changes its look; all reels and posts read from this file.",
+  "teams": {
+    "Mercedes":     {"body": "#c2c8cc", "accent": "#27f4d2", "wings": "#16181b", "detail": "#27f4d2"},
+    "Ferrari":      {"body": "#dc0000", "accent": "#f2f2f2", "wings": "#1a1a1a", "detail": "#ffd400"},
+    "Red Bull":     {"body": "#22306a", "accent": "#e8233f", "wings": "#e8233f", "detail": "#ffcc00"},
+    "Racing Bulls": {"body": "#f2f2f2", "accent": "#2e5bff", "wings": "#2e5bff", "detail": "#e8233f"},
+    "McLaren":      {"body": "#ff8000", "accent": "#1a1a1a", "wings": "#1a1a1a", "detail": "#00b2ff"},
+    "Haas":         {"body": "#f2f2f2", "accent": "#1a1a1a", "wings": "#e10600", "detail": "#e10600"},
+    "Audi":         {"body": "#a3a8ac", "accent": "#1a1a1a", "wings": "#1a1a1a", "detail": "#e5003a"},
+    "Alpine":       {"body": "#1f4fd6", "accent": "#ff87bc", "wings": "#ff87bc", "detail": "#f2f2f2"},
+    "Williams":     {"body": "#1868db", "accent": "#0b1e46", "wings": "#0b1e46", "detail": "#f2f2f2"},
+    "Aston Martin": {"body": "#229971", "accent": "#cedc00", "wings": "#0b3d35", "detail": "#cedc00"},
+    "Cadillac":     {"body": "#262626", "accent": "#e8e8e8", "wings": "#e8e8e8", "detail": "#c9a96e"}
+  }
+}
