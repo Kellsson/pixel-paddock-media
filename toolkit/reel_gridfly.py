@@ -50,7 +50,7 @@ def world(grid, pens, front_label="START"):
         else: big(im, lx, y + 200, f"No. {num}", "label", 5, C["mute"])
     return im, slots, WH
 
-def ease(u): return u * u * (3 - 2 * u)
+def ease(u): return 1 - (1 - u) ** 2   # starts moving at once, slows into pole
 
 def make(grid, out_name, gp, facts, times, pens=None, pole_line="ALL-MERCEDES FRONT ROW", cover_frame=80, year=2026):
     pens = pens or {}
@@ -59,7 +59,7 @@ def make(grid, out_name, gp, facts, times, pens=None, pole_line="ALL-MERCEDES FR
     cam_start = WH - VH                     # show the back of the grid
     cam_end = slots[0][1] - 260             # pole + start line near the top of the view
     TP = track_pts(gp)
-    INTRO = 110; F0 = INTRO; HOLD0 = 30; FLY = 420; F_END_FLY = F0 + HOLD0 + FLY; POLE_HOLD = 95
+    INTRO = 110; F0 = INTRO; HOLD0 = 0; FLY = 420; F_END_FLY = F0 + HOLD0 + FLY; POLE_HOLD = 95
     K_END = F_END_FLY + POLE_HOLD; F_END = K_END + 120; Z_END = F_END + 125; total = Z_END + 120
     SB = 16
     while width("STARTING", "head", SB) > 1000: SB -= 1
