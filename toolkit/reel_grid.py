@@ -11,17 +11,50 @@ from reel_v3 import BG, slam, LOGO
 from reel_v4 import track_pts, draw_track, tone, noise, mix, write_wav, NOTE, SR
 
 RED = (230, 80, 80)
+CAR = [".wwwwwwwwwwwww.",
+       ".......b.......",
+       ".TT....b....TT.",
+       ".TT...bbb...TT.",
+       ".TTbbbbbbbbbTT.",
+       ".TT...bbb...TT.",
+       "......bbb......",
+       ".....bbbbb.....",
+       ".....bchcb.....",
+       ".....bcccb.....",
+       "....bbbbbbb....",
+       "...bbbbbbbbb...",
+       "...bbsbbbsbb...",
+       "...bbbbbbbbb...",
+       "....bbbbbbb....",
+       "TTT..bbbbb..TTT",
+       "TTT..bbbbb..TTT",
+       "TTT.bbbbbbb.TTT",
+       "TTT...bbb...TTT",
+       "...wwwwwwwww...",
+       "...w.......w..."]
+def car_sprite(team, sc=7):
+    tc = hx(TEAM[team]); dark = tuple(int(v * 0.6) for v in tc)
+    pal = {"b": tc, "w": dark, "T": (92, 86, 76), "c": (20, 18, 16), "h": C["ink"], "s": C["ink"]}
+    im = Image.new("RGBA", (len(CAR[0]), len(CAR)), (0, 0, 0, 0))
+    for y, row in enumerate(CAR):
+        for x, ch in enumerate(row):
+            if ch in pal: im.putpixel((x, y), pal[ch] + (255,))
+    return im.resize((im.width * sc, im.height * sc), Image.NEAREST)
 
 def make(grid, out_name, gp, facts, times, pens=None, cover_frame=80):
     """grid: [(code, team, number)] P1 first. pens: {code: '-3'}. facts: 3 short lines. times: [(city, 'HH:MM', note)]."""
     pens = pens or {}
     TP = track_pts(gp); n = len(grid)
-    INTRO = 96; G0 = INTRO + 6; STEP = 6
+    INTRO = 110; G0 = INTRO + 8; STEP = 8
     T = {}  # appear frame per grid index (back to front, pole extra delay)
     for k, i in enumerate(range(n - 1, 0, -1)): T[i] = G0 + k * STEP
-    T[0] = T[1] + 26
-    G_END = T[0] + 75
-    F_END = G_END + 105; Z_END = F_END + 110; total = Z_END + 120
+    T[0] = T[1] + 30
+    G_END = T[0] + 80
+    K0 = G_END + 20; KSTEP = 22; TT = {}
+    for k, i in enumerate(range(9, 0, -1)): TT[i] = K0 + k * KSTEP
+    TT[0] = TT[1] + 40; K_END = TT[0] + 90
+    F_END = K_END + 120; Z_END = F_END + 125; total = Z_END + 120
+    SPR = {t: car_sprite(t) for _, t, _ in grid[:10]}
     BIG = 14
     while width(gp, "head", BIG) > 1000: BIG -= 1
     # sound
@@ -33,7 +66,10 @@ def make(grid, out_name, gp, facts, times, pens=None, cover_frame=80):
     for k, i in enumerate(range(n - 1, 0, -1)): mix(buf, tone(NOTE[scale[min(8, k * 9 // (n - 1))]], 0.06, 0.12), T[i] / FPS)
     for f in ("C5", "E5", "G5", "C6"): mix(buf, tone(NOTE[f], 0.7, 0.12, decay=3), T[0] / FPS)
     mix(buf, noise(0.25, 0.2, 12), (T[0] + 6) / FPS)
-    for t0 in (G_END, F_END): mix(buf, tone(NOTE["A5"], 0.15, 0.15), t0 / FPS); mix(buf, tone(NOTE["E5"], 0.2, 0.12), (t0 + 5) / FPS)
+    for k, i in enumerate(range(9, 0, -1)): mix(buf, tone(NOTE[scale[k]], 0.12, 0.14), (TT[i] + 14) / FPS)
+    for f in ("C5", "E5", "G5", "C6"): mix(buf, tone(NOTE[f], 0.8, 0.12, decay=3), (TT[0] + 18) / FPS)
+    mix(buf, noise(0.25, 0.2, 12), (TT[0] + 22) / FPS)
+    for t0 in (K_END, F_END): mix(buf, tone(NOTE["A5"], 0.15, 0.15), t0 / FPS); mix(buf, tone(NOTE["E5"], 0.2, 0.12), (t0 + 5) / FPS)
     for k, f in enumerate(("C5", "E5", "G5")): mix(buf, tone(NOTE[f], 0.15, 0.15), (Z_END + k * 8) / FPS)
     wav = f"{OUT}/{out_name}.wav"; write_wav(buf * 0.9, wav)
     p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
@@ -77,14 +113,38 @@ def make(grid, out_name, gp, facts, times, pens=None, cover_frame=80):
                 off = [6, -6, 4, -4, 3, -2, 1, 0][fi - T[0] - 6]
                 im = im.transform(im.size, Image.AFFINE, (1, 0, off, 0, 1, 0), fillcolor=C["paper"])
             if fi == G_END - 1: snaps["grid"] = im.copy()
+        elif fi < K_END:
+            big(im, 40, 330, "TOP 10", "head", 9, C["ink"])
+            big(im, W - 40, 330, "GRID", "head", 9, GREEN, right=True)
+            big(im, 40, 390, f"{gp} GP · SUNDAY", "label", 6, C["mute"])
+            R(d, 40, 410, W - 40, 420, C["ink"])
+            KTOP, KP = 460, 210
+            for i in range(9, -1, -1):
+                if fi < TT[i]: continue
+                code, team, num = grid[i]; col = i % 2; row = i // 2; pole = i == 0
+                x0 = 60 if col == 0 else 560; y = KTOP + row * KP + (0 if col == 0 else KP // 2)
+                R(d, x0, y, x0 + 460, y + 8, C["ink"])               # grid line
+                R(d, x0, y + 8, x0 + 12, y + 160, C["rule"])         # box side
+                u = min(1, (fi - TT[i]) / 20); e = 1 - (1 - u) ** 3
+                cy = int(y + 20 + (1 - e) * (H - y)); spr = SPR[team]
+                im.paste(spr, (x0 + 24, cy - 6), spr)
+                if u >= 1:
+                    big(im, x0 + 150, y + 62, f"P{i + 1}", "head", 5, GREEN if pole else C["mute"])
+                    big(im, x0 + 150, y + 128, code, "head", 8, GREEN if pole else C["ink"])
+                    big(im, x0 + 150, y + 168, f"No. {num}", "label", 5, C["mute"])
+            if TT[0] + 20 <= fi < TT[0] + 28:
+                off = [6, -6, 4, -4, 3, -2, 1, 0][fi - TT[0] - 20]
+                im = im.transform(im.size, Image.AFFINE, (1, 0, off, 0, 1, 0), fillcolor=C["paper"])
+            if fi >= TT[0] + 30: slam(im, fi, TT[0] + 30, 0, 1640, "ALL-MERCEDES FRONT ROW", "head", 5, GREEN, center=True)
+            if fi == K_END - 1: snaps["top10"] = im.copy()
         elif fi < F_END:
-            k0 = G_END
+            k0 = K_END
             slam(im, fi, k0, 0, 560, "WHAT TO WATCH", "label", 8, GREEN, center=True)
             yb = 800
             for i, line in enumerate(facts):
                 sc = 12 if i == 0 else 7
                 while width(line, "head", sc) > 980: sc -= 1
-                slam(im, fi, k0 + 10 + i * 14, 0, yb, line, "head", sc, GREEN if i == 0 else C["ink"], center=True)
+                slam(im, fi, k0 + 12 + i * 18, 0, yb, line, "head", sc, GREEN if i == 0 else C["ink"], center=True)
                 yb += 160 if i == 0 else 110
             if fi == F_END - 1: snaps["facts"] = im.copy()
         elif fi < Z_END:
@@ -92,7 +152,7 @@ def make(grid, out_name, gp, facts, times, pens=None, cover_frame=80):
             slam(im, fi, k0, 0, 520, "LIGHTS OUT", "head", 10, GREEN, center=True)
             for i, (city, t, note) in enumerate(times):
                 y = 680 + i * 120
-                if fi < k0 + 8 + i * 6: continue
+                if fi < k0 + 10 + i * 8: continue
                 R(d, 90, y, W - 90, y + 96, C["box"] if i else hx("#1d2a17"))
                 big(im, 130, y + 66, city, "head", 5, C["ink"])
                 big(im, W - 130, y + 68, t, "head", 7, GREEN if i == 0 else C["ink"], right=True)
@@ -111,7 +171,7 @@ def make(grid, out_name, gp, facts, times, pens=None, cover_frame=80):
             if fi == total - 1: snaps["outro"] = im.copy()
         p.stdin.write(im.tobytes())
     p.stdin.close(); p.wait()
-    keys = [k for k in ("intro", "grid", "facts", "times", "outro") if k in snaps]
+    keys = [k for k in ("intro", "grid", "top10", "facts", "times", "outro") if k in snaps]
     sh = Image.new("RGB", (540 * len(keys), 960))
     for i, nm in enumerate(keys): sh.paste(snaps[nm].resize((540, 960)), (i * 540, 0))
     sh.save(f"{OUT}/{out_name}_sheet.png"); print("frames", total, "sec", round(total / FPS, 1))
