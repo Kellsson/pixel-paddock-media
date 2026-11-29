@@ -70,6 +70,14 @@ One real pole lap driven around the pixel map: corner numbers, live speed / gear
 
 Engine: `engine/guide.py` (uses the duel engine), config `engine/guide_qatar.py`, sources [SOURCES_GUIDE.md](SOURCES_GUIDE.md).
 
+## Team duels (results data)
+A season of qualifying head-to-heads between two team-mates: one row per Grand Prix with its flag, positions, a gap bar towards the faster driver, a tug-of-war bar and the score building up, highlight boxes for key rounds, stats card.
+| Duel | Video |
+|---|---|
+| Ferrari 2026: Leclerc 13 : 9 Hamilton after 22 rounds (41 s) | [teamduels/2026_ferrari/teamduel.mp4](teamduels/2026_ferrari/teamduel.mp4) |
+
+Engine: `engine/teamduel.py`, config `engine/teamduel_ferrari26.py`, flags in `engine/flags/` (flag-icons, MIT), sources [SOURCES_TEAMDUEL.md](SOURCES_TEAMDUEL.md).
+
 ## Style rules from feedback (all short formats)
 Brand and layout
 - Everything on-brand and recognisable across Instagram and YouTube: Pixel Paddock palette, speckled paper background, Press Start 2P / Silkscreen at full resolution.
