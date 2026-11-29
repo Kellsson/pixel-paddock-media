@@ -25,33 +25,37 @@ class Season:
         self.flags = {r["flag"]: flag_img(r["flag"]) for r in rows}
 
 
-def draw_row(im, d, S, r, y, k_in, flash):
-    """one Grand Prix row; k_in 0..1 slide-in; flash>0 just revealed"""
+def draw_row(im, d, S, r, y, k_in, flash, dim=0.0):
+    """one Grand Prix row; k_in 0..1 slide-in; flash>0 just revealed; dim 0..1 fades past rounds back"""
     x_off = int((1 - k_in) * 140)
     if y < LIST_Y0 - 1 or y > LIST_Y1: return
     win_a = r["win"] == S.a
+    fade = lambda c: tuple(int(v * (1 - dim) + b * dim) for v, b in zip(c, BG))
+    INK_, MUT_, EDGE_, ca, cb = fade(INK), fade(MUT), fade(EDGE), fade(S.ca), fade(S.cb)
     if flash > 0: d.rectangle([SAFE_X0 + x_off, y, SAFE_X1 - 1 + x_off, y + ROW_H - 2], fill=(40, 36, 30))
-    im.paste(S.flags[r["flag"]], (SAFE_X0 + 1 + x_off, y + 1))
-    tx(d, SAFE_X0 + 19 + x_off, y + 4, r["tag"], MUT)
-    for side, pos, col, won in ((0, r["pa"], S.ca, win_a), (1, r["pb"], S.cb, not win_a)):
+    fl = S.flags[r["flag"]]
+    if dim: fl = Image.blend(fl, Image.new("RGB", fl.size, BG), dim)
+    im.paste(fl, (SAFE_X0 + 1 + x_off, y + 1))
+    tx(d, SAFE_X0 + 19 + x_off, y + 4, r["tag"], INK_ if not dim else MUT_)
+    for side, pos, col, won in ((0, r["pa"], ca, win_a), (1, r["pb"], cb, not win_a)):
         lb = f"P{pos}"; x = (SAFE_X0 + 35 if side == 0 else SAFE_X1 - 17) + x_off; bw = 14
         if won:
             d.rectangle([x - 1, y + 1, x + bw - 2, y + 10], fill=col); tx(d, x + (bw - 2 - tw(lb)) // 2, y + 4, lb, BG)
         else:
-            d.rectangle([x - 1, y + 1, x + bw - 2, y + 10], outline=EDGE); tx(d, x + (bw - 2 - tw(lb)) // 2, y + 4, lb, MUT)
+            d.rectangle([x - 1, y + 1, x + bw - 2, y + 10], outline=EDGE_); tx(d, x + (bw - 2 - tw(lb)) // 2, y + 4, lb, MUT_)
     ax = AX + x_off
-    d.line([(ax, y + 1), (ax, y + 10)], fill=EDGE)
+    d.line([(ax, y + 1), (ax, y + 10)], fill=EDGE_)
     if r.get("gap") is None:
-        t = r.get("note", "-"); tx(d, ax - tw(t) // 2 + 8, y + 4, t, MUT); return
+        t = r.get("note", "-"); tx(d, ax - tw(t) // 2 + 8, y + 4, t, MUT_); return
     g = r["gap"]; L = max(1, int(round(min(abs(g), CAP) / CAP * HALF)))
     faster_a = g > 0                          # gap = time(b) - time(a): + means a faster
-    col = S.ca if faster_a else S.cb
+    col = ca if faster_a else cb
     if faster_a: d.rectangle([ax - L, y + 3, ax - 1, y + 8], fill=col)
     else: d.rectangle([ax + 1, y + 3, ax + L, y + 8], fill=col)
     if abs(g) > CAP:                           # capped: arrow tip
         tipx = ax - L - 1 if faster_a else ax + L + 1; d.line([(tipx, y + 4), (tipx, y + 7)], fill=col)
-    t = f"{abs(g):.3f}"; tx(d, GAP_X, y + 4, t, col if r.get("seg") == "Q3" else MUT)
-    if r.get("seg") and r["seg"] != "Q3": tx(d, GAP_X + tw(t) + 2, y + 4, r["seg"], MUT)
+    t = f"{abs(g):.3f}"; tx(d, GAP_X, y + 4, t, col if r.get("seg") == "Q3" else MUT_)
+    if r.get("seg") and r["seg"] != "Q3": tx(d, GAP_X + tw(t) + 2, y + 4, r["seg"], MUT_)
 
 
 def header(im, d, S, na, nb, pop_a, pop_b, rnd, total):
@@ -61,7 +65,7 @@ def header(im, d, S, na, nb, pop_a, pop_b, rnd, total):
     mid = "QUALI H2H"; tx(d, (SAFE_X0 + SAFE_X1) // 2 - tw(mid) // 2, 11, mid, MUT)
     if rnd: rt = f"ROUND {rnd}/{total}"; tx(d, (SAFE_X0 + SAFE_X1) // 2 - tw(rt) // 2, 19, rt, MUT)
     sa, sb = str(na), str(nb)
-    tx(d, SAFE_X0 + 4, 18, sa, YEL if pop_a else INK, 3); tx(d, SAFE_X1 - 5 - tw(sb, 3), 18, sb, YEL if pop_b else INK, 3)
+    tx(d, SAFE_X0 + 4, 18, sa, GRN if pop_a else INK, 3); tx(d, SAFE_X1 - 5 - tw(sb, 3), 18, sb, GRN if pop_b else INK, 3)
     # tug of war
     x0, x1, y = SAFE_X0 + 4, SAFE_X1 - 5, 33; tot = na + nb
     split = x0 + (x1 - x0) * (na / tot if tot else .5)
@@ -144,7 +148,9 @@ def render(S, name, title, outro, highlights, stats, step=26, hold=72):
                 for i in shown:
                     y = int(round(LIST_Y0 + (i - top) * ROW_H))
                     kin = min(1, (fr - rev[i]) / 7); kin = 1 - (1 - kin) ** 2
-                    draw_row(im, d, S, S.rows[i], y, kin, 1 if (i == last and fr - rev[i] < 14) else 0)
+                    cur = i == last
+                    if cur: d.rectangle([SAFE_X0, y - 1, SAFE_X1 - 1, y + ROW_H - 2], fill=(38, 34, 28), outline=EDGE)
+                    draw_row(im, d, S, S.rows[i], y, kin, 0, 0.0 if cur else .6)
                 im, d = header(im, d, S, na, nb, pop and S.rows[last]["win"] == S.a, pop and S.rows[last]["win"] == S.b,
                                S.rows[last]["rnd"] if last is not None else 0, S.total)
                 if last is not None and S.rows[last]["rnd"] in highlights and 12 <= fr - rev[last] < step + hold - 4:

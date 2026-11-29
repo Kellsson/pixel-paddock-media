@@ -14,10 +14,10 @@ for r in R:
     row = dict(rnd=r["rnd"], flag=FLAG[r["rnd"]], tag=TAG[r["rnd"]], pa=r["lp"], pb=r["hp"], win=r["win"], gap=r["gap"], seg=r["seg"])
     if r["rnd"] == 7: row.update(gap=None, note="NO TIME")       # LEC set no lap time in Q3 (classified P10)
     rows.append(row)
-RED_F, WHITE = (237, 17, 49), (215, 220, 226)
-S = Season(rows, "LEC", "HAM", RED_F, WHITE); S.total = 23
+RED_F, GIALLO = (237, 17, 49), (255, 206, 0)       # Ferrari red / Ferrari shield yellow (Giallo Modena)
+S = Season(rows, "LEC", "HAM", RED_F, GIALLO); S.total = 23
 TEAMS.setdefault("FER_RED", livery("ED1131")); TEAMS.setdefault("FER_WHITE", livery("D7DCE2"))
-S.title_cars = [("LEC", "FER_RED", "LECLERC"), ("HAM", "FER_WHITE", "HAMILTON")]
+S.title_cars = [("LEC", "FER_RED", "LECLERC"), ("HAM", "FER_RED", "HAMILTON")]   # both real red; names carry the colours
 na = sum(r["win"] == "LEC" for r in rows); nb = len(rows) - na
 med = statistics.median(abs(r["gap"]) for r in rows if r["gap"] is not None and r["seg"] == "Q3")
 print("LEC", na, "HAM", nb, "median Q3 gap", round(med, 3))

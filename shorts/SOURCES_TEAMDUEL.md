@@ -12,4 +12,4 @@
 - Round 20 Brazil: rain-affected qualifying (the-race.com, crash.net); HAM out in Q2 (P11), gap 1.919 s in wet Q2.
 - 23 rounds in the 2026 season (Jolpica schedule; Abu Dhabi last).
 - Flags: flag-icons by Lipis (MIT licence, `engine/flags/LICENSE-flag-icons.txt`), downscaled to 16x12 pixels.
-- Car colours: LEC Ferrari red, HAM drawn in white only to tell the two apart.
+- Colours: LEC Ferrari red, HAM Ferrari shield yellow (Giallo Modena) to tell the two apart; both cars on the title card are red.
