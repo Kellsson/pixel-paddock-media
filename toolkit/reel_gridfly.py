@@ -10,7 +10,52 @@ from post_usgp import GREEN
 from reel_results import big, width, R, TEAM, hx, W, H, FPS, OUT
 from reel_v3 import BG, slam, LOGO
 from reel_v4 import track_pts, draw_track, tone, noise, mix, write_wav, NOTE, SR
-from reel_grid import car_sprite, RED
+from reel_grid import RED
+
+# top-down car, 15x21 cells: b body, a accent band/nose, w wings, s detail dots, T tyres, c cockpit, h helmet
+CAR = [".wwwwwwwwwwwww.",
+       ".......a.......",
+       ".TT....b....TT.",
+       ".TT...bbb...TT.",
+       ".TTbbbbbbbbbTT.",
+       ".TT...bbb...TT.",
+       "......bab......",
+       ".....bbbbb.....",
+       ".....bchcb.....",
+       ".....bcccb.....",
+       "....bbbbbbb....",
+       "...baaaaaaab...",
+       "...bbsbbbsbb...",
+       "...bbbbbbbbb...",
+       "....bbbabbb....",
+       "TTT..bbabb..TTT",
+       "TTT..bbbbb..TTT",
+       "TTT.bbbbbbb.TTT",
+       "TTT...bbb...TTT",
+       "...wwwwwwwww...",
+       "...w.......w..."]
+# plain-colour team schemes (body, accent, wings, detail) - no logos
+LIVERY = {"Mercedes": ("#c2c8cc", "#27f4d2", "#16181b", "#27f4d2"), "Ferrari": ("#dc0000", "#f2f2f2", "#1a1a1a", "#ffd400"),
+          "Red Bull": ("#22306a", "#e8233f", "#e8233f", "#ffcc00"), "Racing Bulls": ("#f2f2f2", "#2e5bff", "#2e5bff", "#e8233f"),
+          "McLaren": ("#ff8000", "#1a1a1a", "#1a1a1a", "#00b2ff"), "Haas": ("#f2f2f2", "#1a1a1a", "#e10600", "#e10600"),
+          "Audi": ("#a3a8ac", "#1a1a1a", "#1a1a1a", "#e5003a"), "Alpine": ("#1f4fd6", "#ff87bc", "#ff87bc", "#f2f2f2"),
+          "Williams": ("#1868db", "#0b1e46", "#0b1e46", "#f2f2f2"), "Aston Martin": ("#229971", "#cedc00", "#0b3d35", "#cedc00"),
+          "Cadillac": ("#262626", "#e8e8e8", "#e8e8e8", "#c9a96e")}
+def car_sprite(team, sc=8):
+    b, a, w, s_ = (hx(x) for x in LIVERY[team])
+    pal = {"b": b, "a": a, "w": w, "s": s_, "T": (92, 86, 76), "c": (20, 18, 16), "h": C["ink"]}
+    cw, ch = len(CAR[0]), len(CAR)
+    im = Image.new("RGBA", (cw + 2, ch + 2), (0, 0, 0, 0))
+    for y, row in enumerate(CAR):
+        for x, k in enumerate(row):
+            if k in pal: im.putpixel((x + 1, y + 1), pal[k] + (255,))
+    ol = (120, 112, 100, 255); src = im.copy()      # 1-cell outline so dark liveries stand out on asphalt
+    for y in range(ch + 2):
+        for x in range(cw + 2):
+            if src.getpixel((x, y))[3] == 0 and any(0 <= x + dx < cw + 2 and 0 <= y + dy < ch + 2 and src.getpixel((x + dx, y + dy))[3]
+                                                     for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                im.putpixel((x, y), ol)
+    return im.resize((im.width * sc, im.height * sc), Image.NEAREST)
 
 VY0, VY1 = 430, 1600            # viewport on screen
 PITCH = 290                     # row pitch in world px (4 rows ≈ 8 cars visible)
@@ -23,10 +68,7 @@ def world(grid, pens, front_label="START"):
     im = Image.new("RGB", (W, WH), ASPH); d = ImageDraw.Draw(im); r = random.Random(7)
     for _ in range(WH * 3):                                    # asphalt grain
         x, y = r.randrange(0, W, 5), r.randrange(0, WH, 5); R(d, x, y, x + 5, y + 5, ASPH2)
-    for y in range(0, WH, 40):                                 # kerbs left/right
-        c = (200, 40, 40) if (y // 40) % 2 else C["ink"]
-        R(d, 0, y, 30, y + 40, c); R(d, W - 30, y, W, y + 40, c)
-    R(d, 34, 0, 40, WH, C["ink"]); R(d, W - 40, 0, W - 34, WH, C["ink"])   # white edge lines
+    R(d, 30, 0, 36, WH, C["rule"]); R(d, W - 36, 0, W - 30, WH, C["rule"])   # subtle track edges
     # start line (chequered) above pole
     sy = top_pad - 150
     for x in range(40, W - 40, 30):
@@ -41,7 +83,7 @@ def world(grid, pens, front_label="START"):
         slots[i] = (cx, y)
         # grid box: white bracket (top line + two short sides)
         R(d, cx - 95, y, cx + 95, y + 8, C["ink"]); R(d, cx - 95, y, cx - 87, y + 50, C["ink"]); R(d, cx + 87, y, cx + 95, y + 50, C["ink"])
-        spr = car_sprite(team, 8); im.paste(spr, (cx - spr.width // 2, y + 22), spr)
+        spr = car_sprite(team, 8); im.paste(spr, (cx - spr.width // 2, y + 14), spr)
         # label to the right of the car
         lx = cx + 80
         big(im, lx, y + 90, f"P{i + 1}", "head", 5, GREEN if i == 0 else C["mute"])
@@ -52,7 +94,7 @@ def world(grid, pens, front_label="START"):
 
 def ease(u): return u * u * (3 - 2 * u)
 
-def make(grid, out_name, gp, facts, times, pens=None, pole_line="ALL-MERCEDES FRONT ROW", cover_frame=80):
+def make(grid, out_name, gp, facts, times, pens=None, pole_line="ALL-MERCEDES FRONT ROW", cover_frame=80, year=2026):
     pens = pens or {}
     WIM, slots, WH = world(grid, pens)
     VH = VY1 - VY0
@@ -61,8 +103,8 @@ def make(grid, out_name, gp, facts, times, pens=None, pole_line="ALL-MERCEDES FR
     TP = track_pts(gp)
     INTRO = 110; F0 = INTRO; HOLD0 = 30; FLY = 420; F_END_FLY = F0 + HOLD0 + FLY; POLE_HOLD = 95
     K_END = F_END_FLY + POLE_HOLD; F_END = K_END + 120; Z_END = F_END + 125; total = Z_END + 120
-    BIG = 14
-    while width(gp, "head", BIG) > 1000: BIG -= 1
+    SB = 16
+    while width("STARTING", "head", SB) > 1000: SB -= 1
     # sound: intro jingle, soft row ticks during the flight, pole chord
     buf = np.zeros(int(SR * total / FPS) + SR)
     for t0 in (0, 14, 32, 54): mix(buf, noise(0.10, 0.18) + tone(110, 0.10, 0.15), t0 / FPS)
@@ -90,9 +132,9 @@ def make(grid, out_name, gp, facts, times, pens=None, pole_line="ALL-MERCEDES FR
     for fi in range(total):
         im = BG.copy(); d = ImageDraw.Draw(im)
         if fi < INTRO:
-            slam(im, fi, 0, 0, 520, "F1 STARTING GRID", "head", 7, C["mute"], center=True)
-            slam(im, fi, 14, 0, 760, gp, "head", BIG, C["ink"], center=True)
-            slam(im, fi, 32, 0, 960, "SUNDAY", "head", 12, GREEN, center=True)
+            slam(im, fi, 0, 0, 520, f"F1 {gp} {year}", "head", 7, C["ink"], center=True)
+            slam(im, fi, 14, 0, 760, "STARTING", "head", SB, GREEN, center=True)
+            slam(im, fi, 30, 0, 960, "GRID", "head", SB, GREEN, center=True)
             slam(im, fi, 54, 0, 1100, f"LIGHTS OUT {times[1][1]} UTC", "head", 6, C["mute"], center=True)
             draw_track(im, TP, min(1, max(0, fi / 70)))
             if fi == cover_frame: snaps["intro"] = im.copy(); im.save(f"{OUT}/{out_name}_cover.png")
