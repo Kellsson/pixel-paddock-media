@@ -17,6 +17,12 @@ DIM = (110, 102, 88)
 _FLAGS = {}
 
 
+def set_canvas(w, h):
+    """switch to another canvas size (e.g. 1080x1920 for Shorts) before building scenes"""
+    global W, H, LW, LH, _SPK
+    W, H = w, h; LW, LH = W // S, H // S; _SPK = None
+
+
 def flag(cc, w=16, h=12):
     k = (cc, w, h)
     if k not in _FLAGS:
