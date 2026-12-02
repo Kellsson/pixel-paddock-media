@@ -20,7 +20,7 @@ for r in range(NR):
     a = {x["Driver"]["code"]: x for x in D["results"][r][0]["Results"]}["ANT"]
     RES.append("W" if a["position"] == "1" else "DNF" if a["status"] not in ("Finished",) and not a["status"].startswith("+") else int(a["position"]))
 
-X0, X1, Y0, Y1, YM = 22, 98, 56, 150, 400
+X0, X1, Y0, Y1, YM = 20, 100, 66, 156, 400
 rx = lambda r: X0 + (X1 - X0) * r / RT
 ry = lambda p: Y1 - (Y1 - Y0) * p / YM
 SX0, SX1 = 6, 129
@@ -45,7 +45,7 @@ def chart(fr, upto):
         val = int(round(lerp(PTS[c][n], PTS[c][min(RT, n + 1)], u))); heads.append([hy * S - 12, hx, c, val])
     heads.sort(); prev = -999                                        # stack labels so they never overlap
     for h_ in heads:
-        h_[0] = max(h_[0], prev + 26); prev = h_[0]
+        h_[0] = max(h_[0], prev + 34); prev = h_[0]
         fr.text((h_[1] + 3) * S, h_[0], f"{h_[2]} {h_[3]}", 4, COL[h_[2]], "silk")
     r = min(RT, int(round(upto)))
     if r >= 1:
@@ -57,12 +57,15 @@ def chart(fr, upto):
 def beat_box(fr, fl, lines, k):
     """top fact box: flag + up to 3 lines, slides in"""
     if k <= 0: return
-    kk = ease(k); y0 = 8; h = 8 + sum(p * 7 + 22 for t, p, c in lines) // S; x0 = int(SX0 + (1 - kk) * 30)
-    fr.d.rectangle([x0, y0, SX1 - 1, y0 + h], fill=PAPER, outline=ACC)
-    if fl: fr.g.paste(flag(fl, 16, 12), (x0 + 4, y0 + 4))
-    yy = (y0 + 4) * S + 4
+    kk = ease(k); y0 = 8; th = sum(p * 7 for t, p, c in lines) + 22 * (len(lines) - 1)   # text block height (full res)
+    h = max(th // S, 12) + 10; x0 = int(SX0 + (1 - kk) * 30); bw = SX1 - 1 - SX0
+    fr.d.rectangle([x0, y0, x0 + bw, y0 + h], fill=PAPER, outline=ACC)
+    tw_ = max(fr.text_w(t, p) for t, p, c in lines); gw = tw_ + (20 * S if fl else 0)
+    gx = (x0 + bw / 2) * S - gw / 2                                   # centred group: flag + lines
+    if fl: fr.g.paste(flag(fl, 16, 12), (int(gx / S), y0 + h // 2 - 6))
+    yy = (y0 + h / 2) * S - th / 2
     for i, (t, p, c) in enumerate(lines):
-        fr.text((x0 + (24 if fl else 4)) * S, yy, t, p, c, chars=len(t) * min(1, k * 1.8)); yy += p * 7 + 22
+        fr.text(gx + (20 * S if fl else 0), yy, t, p, c, chars=len(t) * min(1, k * 1.8)); yy += p * 7 + 22
     if len(lines) == 1: pass
 
 # per-round durations (s): beat rounds get time for their fact box
@@ -84,13 +87,12 @@ def round_at(t):                               # float round position for chart 
 
 def s_hook(fr, f, F):
     t = f / FPS
-    fr.text(W // 2, 360, "20 YEARS", 11, INK, anchor="c", chars=t * 12)
-    if t > 1.0: fr.text(W // 2, 480, "68 DAYS", 11, ACC, anchor="c", chars=(t - 1.0) * 12)
-    if t > 2.2:
-        fr.text(W // 2, 680, "THE YOUNGEST", 6, INK, anchor="c", chars=(t - 2.2) * 20)
-        fr.text(W // 2, 760, "F1 CHAMPION EVER", 6, INK, anchor="c", chars=(t - 2.2) * 20)
+    fr.text(W // 2, 300, "THE YOUNGEST", 7, INK, anchor="c", chars=t * 22)
+    fr.text(W // 2, 400, "F1 CHAMPION EVER", 7, INK, anchor="c", chars=max(0, t - .5) * 22)
+    if t > 1.6: fr.text(W // 2, 580, "20 YEARS", 11, ACC, anchor="c", chars=(t - 1.6) * 12)
+    if t > 2.5: fr.text(W // 2, 700, "68 DAYS", 11, ACC, anchor="c", chars=(t - 2.5) * 12)
     im = car("Mercedes", 9)
-    if t > 3: fr.sprite(im, W // 2 - im.size[0] // 2, int(900 + 200 * (1 - ease((t - 3) / .8))))
+    if t > 3.2: fr.sprite(im, W // 2 - im.size[0] // 2, int(880 + 200 * (1 - ease((t - 3.2) / .8))))
 
 def s_title(fr, f, F):
     t = f / FPS
@@ -102,8 +104,12 @@ def s_title(fr, f, F):
 
 def s_chart(fr, f, F):
     t = f / FPS - 1.0
-    fr.text(W // 2, 420, "POINTS 2026", 4, MUTE, "silk", "c")
-    up = round_at(max(0, t)); chart(fr, up)
+    up = round_at(max(0, t))
+    rnow = max(1, min(RT, int(math.ceil(up - 1e-6)) or 1))
+    fr.text(SX0 * S + 8, 52 * S, "DRIVERS' POINTS", 4, INK)
+    fr.text(SX1 * S - 8, 52 * S, f"ROUND {rnow}/23", 4, ACC, anchor="r")
+    fr.d.line([(SX0 + 1, 59), (SX1 - 2, 59)], fill=RULE)
+    chart(fr, up)
     for r, (fl, lines) in BEATS.items():
         ts = T0[r - 1] + .5
         if ts <= t < T0[r] + (1.2 if r == RT else .3): beat_box(fr, fl, lines, (t - ts) / .4)
@@ -161,14 +167,13 @@ def s_outro(fr, f, F):
 CH = T0[-1] + 1.0 + 1.6
 SC = [dict(frames=int(4.6 * FPS), fn=s_hook, mood="tension"), dict(frames=int(3.4 * FPS), fn=s_title, mood="title"),
       dict(frames=int(CH * FPS), fn=s_chart, mood="race"), dict(frames=int(6.6 * FPS), fn=s_maths, mood="podium"),
-      dict(frames=int(6.4 * FPS), fn=s_record, mood="podium"), dict(frames=int(4.2 * FPS), fn=s_numbers, mood="finish"),
-      dict(frames=int(4.0 * FPS), fn=s_outro, mood="outro")]
+      dict(frames=int(7.4 * FPS), fn=s_record, mood="outro")]
 st = [0]
 for s in SC: st.append(st[-1] + s["frames"] / FPS)
-BT = [(st[0] + .2, "pop"), (st[0] + 1.0, "pop"), (st[0] + 2.2, "big"), (st[1] + .2, "pop")]
+BT = [(st[0] + .2, "pop"), (st[0] + 1.6, "big"), (st[1] + .2, "pop")]
 for r in range(1, RT + 1): BT.append((st[2] + 1.0 + T0[r - 1], "tick"))
 for r in BEATS: BT.append((st[2] + 1.0 + T0[r - 1] + .5, "pop"))
-BT += [(st[3] + 4.2, "big")] + [(st[4] + .4 + i * .5, "tick") for i in range(5)] + [(st[5] + .3 + i * .4, "pop") for i in range(3)]
+BT += [(st[3] + 4.2, "big")] + [(st[4] + .4 + i * .5, "tick") for i in range(5)]
 
 if __name__ == "__main__":
     render(SC, "short_ant26_journey", f"{HERE}/../journeys/2026_antonelli", BT)
