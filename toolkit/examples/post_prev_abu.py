@@ -16,13 +16,13 @@ TEAL, ORG, BLUE, FRED = hx("#27f4d2"), hx("#ff8000"), hx("#3671c6"), hx("#dc0000
 def s_sched():
     im = Image.new("RGB",(200,120),BG); d=ImageDraw.Draw(im)
     tx(d,6,4,"WEEKEND TIMETABLE",INK)
-    tx(d,62,16,"UTC",MUT); tx(d,96,16,"ABU DHABI",MUT); tx(d,150,16,"NEW YORK",MUT)
-    rows=[("FRI","FP1","09:30","13:30","04:30"),("FRI","FP2","13:00","17:00","08:00"),("SAT","FP3","10:30","14:30","05:30"),
-          ("SAT","QUALI","14:00","18:00","09:00"),("SUN","RACE","13:00","17:00","08:00")]
-    for k,(day,s,u,l,ny) in enumerate(rows):
-        y=26+k*14; race = s=="RACE"
+    tx(d,56,16,"UTC",MUT); tx(d,86,16,"CET",MUT); tx(d,116,16,"ABU DHABI",MUT); tx(d,160,16,"NEW YORK",MUT)
+    rows=[("FRI","FP1","09:30","10:30","13:30","04:30"),("FRI","FP2","13:00","14:00","17:00","08:00"),("SAT","FP3","10:30","11:30","14:30","05:30"),
+          ("SAT","QUALI","14:00","15:00","18:00","09:00"),("SUN","RACE","13:00","14:00","17:00","08:00")]
+    for k,(day,s_,u,c,l,ny) in enumerate(rows):
+        y=26+k*14; race = s_=="RACE"
         r(d,6,y,194,y+11,SL if race else BOXC)
-        tx(d,10,y+3,day,MUT); tx(d,28,y+3,s,INK); tx(d,62,y+3,u,GREEN if race else INK); tx(d,96,y+3,l,INK); tx(d,150,y+3,ny,INK)
+        tx(d,10,y+3,day,MUT); tx(d,26,y+3,s_,INK); tx(d,56,y+3,u,GREEN if race else INK); tx(d,86,y+3,c,INK); tx(d,116,y+3,l,INK); tx(d,160,y+3,ny,INK)
     tx(d,6,98,"NO SPRINT THIS WEEKEND",MUT); calm(d); return im
 
 def s_times():
@@ -132,7 +132,7 @@ def slide_t(k, head, scene, figt, bod, foot, name):
     footer(im, d, k, foot); im.save(f"{OUT}/{name}.png")
 
 # V1: full briefing -> timetable, track, storylines
-slide_t(1,"ABU DHABI BRIEFING: ALL SESSION TIMES FOR THE FINALE",s_sched,"Weekend timetable, UTC and local.","Race on Sunday at 13:00 UTC, 17:00 in Abu Dhabi.","SWIPE >>>","1_1")
+slide_t(1,"ABU DHABI BRIEFING: ALL SESSION TIMES FOR THE FINALE",s_sched,"Weekend timetable in four time zones.","Race on Sunday at 13:00 UTC, 17:00 in Abu Dhabi.","SWIPE >>>","1_1")
 slide_t(2,"YAS MARINA: 58 LAPS, 5.281 KM, SOFTEST TYRES",s_track,"Circuit facts and tyre choice.","Pirelli brings C3, C4 and C5 for the last race of 2026.","SWIPE >>>","1_2")
 slide_t(3,"THREE THINGS STILL TO SETTLE IN THE FINAL RACE",s_lines,"What's left to race for.","Both titles are decided, the places behind are not.","FOLLOW","1_3")
 # V2: record -> P3 fight -> race times
@@ -142,7 +142,7 @@ slide(3,"LIGHTS OUT SUNDAY 17:00 IN ABU DHABI, 13:00 UTC",s_times,"Race start in
 # V3: team tie -> track -> timetable
 slide(1,"RED BULL AND MCLAREN LEVEL ON 456 POINTS",s_cons,"Constructors' standings before Abu Dhabi.","The last race decides third place.","SWIPE >>>","3_1")
 slide(2,"YAS MARINA: 58 LAPS UNDER THE LIGHTS",s_track,"Circuit facts and tyre choice.","Softest Pirelli range: C3, C4 and C5.","SWIPE >>>","3_2")
-slide(3,"ABU DHABI: EVERY SESSION, EVERY TIME",s_sched,"Weekend timetable, UTC and local.","No sprint at the season finale.","FOLLOW","3_3")
+slide(3,"ABU DHABI: EVERY SESSION, EVERY TIME",s_sched,"Weekend timetable in four time zones.","No sprint at the season finale.","FOLLOW","3_3")
 names=[f"{v}_{i}" for v in "123" for i in "123"]
 sh=Image.new("RGB",(3*550+10,3*685+10),(60,60,60))
 for k,n in enumerate(names): sh.paste(Image.open(f"{OUT}/{n}.png").resize((540,675)),(10+(k%3)*550,10+(k//3)*685))
