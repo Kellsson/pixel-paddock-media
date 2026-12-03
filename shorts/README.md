@@ -83,7 +83,7 @@ Brand and layout
 - Everything on-brand and recognisable across Instagram and YouTube: Pixel Paddock palette, speckled paper background, Press Start 2P / Silkscreen at full resolution.
 - Title cards: format name big ("F1 RACE REPLAY", "F1 QUALI DUEL"), place + year (no full date), no Pixel Paddock logo (YouTube shows the channel logo). Always say "F1".
 - Text in boxes vertically centred, on dark panels; fact boxes at least 2.4 s on screen and ended when the fact stops being true (e.g. SC in).
-- Nothing important in the bottom ~30 % or the right edge (YouTube overlay). Text never covers the action.
+- Safe zone on 1080x1920: keep the top ~240 px, the bottom ~480 px and the right ~140 px free of text (Shorts/Reels UI); use the space in between fully. Text never covers the action.
 
 Story
 - One fact per beat, callout next to the action, max 2 lines. Easy to follow, nerdy, exciting, no clickbait.
