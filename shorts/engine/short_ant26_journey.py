@@ -20,10 +20,10 @@ for r in range(NR):
     a = {x["Driver"]["code"]: x for x in D["results"][r][0]["Results"]}["ANT"]
     RES.append("W" if a["position"] == "1" else "DNF" if a["status"] not in ("Finished",) and not a["status"].startswith("+") else int(a["position"]))
 
-X0, X1, Y0, Y1, YM = 20, 100, 30, 118, 400
+X0, X1, Y0, Y1, YM = 20, 96, 46, 136, 400
 rx = lambda r: X0 + (X1 - X0) * r / RT
 ry = lambda p: Y1 - (Y1 - Y0) * p / YM
-SX0, SX1 = 6, 129
+SX0, SX1 = 7, 118
 
 def chart(fr, upto):
     d = fr.d
@@ -57,7 +57,7 @@ def chart(fr, upto):
 def beat_box(fr, fl, lines, k):
     """top fact box: flag + up to 3 lines, slides in"""
     if k <= 0: return
-    kk = ease(k); y0 = 134; th = sum(p * 7 for t, p, c in lines) + 22 * (len(lines) - 1)   # text block height (full res)
+    kk = ease(k); y0 = 152; th = sum(p * 7 for t, p, c in lines) + 22 * (len(lines) - 1)   # text block height (full res)
     h = max(th // S, 12) + 10; x0 = int(SX0 + (1 - kk) * 30); bw = SX1 - 1 - SX0
     fr.d.rectangle([x0, y0, x0 + bw, y0 + h], fill=PAPER, outline=ACC)
     tw_ = max(fr.text_w(t, p) for t, p, c in lines); gw = tw_ + (20 * S if fl else 0)
@@ -106,9 +106,9 @@ def s_chart(fr, f, F):
     t = f / FPS - 1.0
     up = round_at(max(0, t))
     rnow = max(1, min(RT, int(math.ceil(up - 1e-6)) or 1))
-    fr.text(SX0 * S + 8, 12 * S, "DRIVERS' POINTS", 4, INK)
-    fr.text(SX1 * S - 8, 12 * S, f"ROUND {rnow}/23", 4, ACC, anchor="r")
-    fr.d.line([(SX0 + 1, 19), (SX1 - 2, 19)], fill=RULE)
+    fr.text(SX0 * S + 8, 30 * S, "DRIVERS' POINTS", 4, INK)
+    fr.text(SX1 * S - 8, 30 * S, f"ROUND {rnow}/23", 4, ACC, anchor="r")
+    fr.d.line([(SX0 + 1, 37), (SX1 - 2, 37)], fill=RULE)
     chart(fr, up)
     for r, (fl, lines) in BEATS.items():
         ts = T0[r - 1] + .5
@@ -116,11 +116,11 @@ def s_chart(fr, f, F):
 
 def s_maths(fr, f, F):
     t = f / FPS
-    fr.text(W // 2, 150, "AFTER MEXICO", 7, INK, anchor="c")
+    fr.text(W // 2, 260, "AFTER MEXICO", 7, INK, anchor="c")
     if t < 3.6:
         k = ease(t / 1.2)
         for i, (lab, val, col) in enumerate((("HIS LEAD", 119, ACC), ("STILL TO WIN", 100, INK))):
-            y = 50 + i * 34; w = int(100 * val / 119 * k)
+            y = 58 + i * 34; w = int(100 * val / 119 * k)
             fr.d.rectangle([SX0 + 10, y, SX0 + 10 + w, y + 9], fill=col if i == 0 else RULE)
             fr.text((SX0 + 10) * S, (y - 8) * S, lab, 6, MUTE, "silk"); fr.text((SX0 + 10) * S, (y + 12) * S, f"{int(val * k)} PTS", 5, col)
         if t > 1.6: fr.text(W // 2, 1060, "4 RACES x 25 = 100", 4, MUTE, anchor="c", chars=(t - 1.6) * 24)
@@ -137,17 +137,17 @@ def s_maths(fr, f, F):
 
 def s_record(fr, f, F):
     t = f / FPS
-    fr.text(W // 2, 170, "AGE AT FIRST", 6, INK, anchor="c"); fr.text(W // 2, 240, "F1 TITLE", 6, INK, anchor="c")
+    fr.text(W // 2, 260, "AGE AT FIRST", 6, INK, anchor="c"); fr.text(W // 2, 330, "F1 TITLE", 6, INK, anchor="c")
     rows = [("ANTONELLI", 20, 68, COL["ANT"]), ("VETTEL", 23, 134, INK), ("HAMILTON", 23, 300, INK), ("ALONSO", 24, 58, INK), ("VERSTAPPEN", 24, 73, INK)]
     for i, (n, y_, d_, col) in enumerate(rows):
         t0 = .4 + i * .5
         if t < t0: continue
-        k = ease((t - t0) / .8); yy = 52 + i * 21; w = int((y_ + d_ / 365.25 - 18) / 7 * 95 * k)
+        k = ease((t - t0) / .8); yy = 62 + i * 21; w = int((y_ + d_ / 365.25 - 18) / 7 * 70 * k)
         fr.text((SX0 + 8) * S, (yy - 7) * S, n, 4, col if i == 0 else MUTE, "silk")
         fr.d.rectangle([SX0 + 8, yy, SX0 + 8 + w, yy + 7], fill=col if i == 0 else RULE)
         fr.text((SX0 + 8 + w + 3) * S, yy * S + 6, f"{y_}Y {d_}D", 4, col)
-    if t > 4: fr.text(W // 2, 1200, "FIRST ITALIAN CHAMPION", 4, INK, anchor="c", chars=(t - 4) * 24)
-    if t > 4.6: fr.text(W // 2, 1260, "SINCE ASCARI, 1953", 4, ACC, anchor="c", chars=(t - 4.6) * 24)
+    if t > 4: fr.text(W // 2, 1260, "FIRST ITALIAN CHAMPION", 4, INK, anchor="c", chars=(t - 4) * 24)
+    if t > 4.6: fr.text(W // 2, 1320, "SINCE ASCARI, 1953", 4, ACC, anchor="c", chars=(t - 4.6) * 24)
 
 def s_numbers(fr, f, F):
     t = f / FPS
