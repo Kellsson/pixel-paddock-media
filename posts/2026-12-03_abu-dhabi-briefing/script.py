@@ -110,10 +110,31 @@ def slide(k, head, scene, figt, bod, foot, name):
     body(im, y + 95, bod)
     footer(im, d, k, foot); im.save(f"{OUT}/{name}.png")
 
+
+TABS = ["1 TIMES", "2 TRACK", "3 STORIES"]
+def tabs(im, d, k):
+    from pp2 import SECT
+    tw = (W - 80 - 2*12) // 3
+    for i, lab in enumerate(TABS):
+        x0 = 40 + i*(tw + 12); x1 = x0 + tw; on = (i == k-1)
+        if on: R(d, x0, 120, x1, 172, SECT[i])
+        else:
+            R(d, x0, 120, x1, 172, C["rule"]); R(d, x0+5, 125, x1-5, 167, C["paper"])
+        lw = tlen("labelb" if on else "label", lab)
+        text(im, x0 + (tw - lw)//2, 160, lab, "labelb" if on else "label", C["paper"] if on else C["mute"])
+
+def slide_t(k, head, scene, figt, bod, foot, name):
+    im, d = page(k, 3, DATE); tabs(im, d, k)
+    y = headline(im, head, top=HEAD_TOP + 55)
+    y = cover_image(im, d, scene(), y + 75, HUD)
+    fig(im, y + 60, figt, k)
+    body(im, y + 95, bod)
+    footer(im, d, k, foot); im.save(f"{OUT}/{name}.png")
+
 # V1: full briefing -> timetable, track, storylines
-slide(1,"ABU DHABI BRIEFING: ALL SESSION TIMES FOR THE FINALE",s_sched,"Weekend timetable, UTC and local.","Race on Sunday at 13:00 UTC, 17:00 in Abu Dhabi.","SWIPE >>>","1_1")
-slide(2,"YAS MARINA: 58 LAPS, 5.281 KM, SOFTEST TYRES",s_track,"Circuit facts and tyre choice.","Pirelli brings C3, C4 and C5 for the last race of 2026.","SWIPE >>>","1_2")
-slide(3,"THREE THINGS STILL TO SETTLE IN THE FINAL RACE",s_lines,"What's left to race for.","Both titles are decided, the places behind are not.","FOLLOW","1_3")
+slide_t(1,"ABU DHABI BRIEFING: ALL SESSION TIMES FOR THE FINALE",s_sched,"Weekend timetable, UTC and local.","Race on Sunday at 13:00 UTC, 17:00 in Abu Dhabi.","SWIPE >>>","1_1")
+slide_t(2,"YAS MARINA: 58 LAPS, 5.281 KM, SOFTEST TYRES",s_track,"Circuit facts and tyre choice.","Pirelli brings C3, C4 and C5 for the last race of 2026.","SWIPE >>>","1_2")
+slide_t(3,"THREE THINGS STILL TO SETTLE IN THE FINAL RACE",s_lines,"What's left to race for.","Both titles are decided, the places behind are not.","FOLLOW","1_3")
 # V2: record -> P3 fight -> race times
 slide(1,"ANTONELLI CAN EQUAL HAMILTON'S MERCEDES RECORD",s_record,"Most wins in a season for Mercedes.","Ten wins so far. Hamilton won 11 in four seasons.","SWIPE >>>","2_1")
 slide(2,"RUSSELL, HAMILTON, NORRIS: 8 POINTS FOR P3",s_p3,"Drivers' standings before Abu Dhabi.","Hamilton and Norris are split by one point.","SWIPE >>>","2_2")
