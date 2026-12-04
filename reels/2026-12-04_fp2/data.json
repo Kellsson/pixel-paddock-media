@@ -1,0 +1,70 @@
+{
+ "session_key": 11430,
+ "rows": [
+  [
+   "NOR",
+   "McLaren",
+   "LEADER"
+  ],
+  [
+   "VER",
+   "Red Bull",
+   "+0.141"
+  ],
+  [
+   "RUS",
+   "Mercedes",
+   "+0.592"
+  ],
+  [
+   "LEC",
+   "Ferrari",
+   "+0.676"
+  ],
+  [
+   "ANT",
+   "Mercedes",
+   "+0.812"
+  ],
+  [
+   "HAD",
+   "Red Bull",
+   "+0.836"
+  ],
+  [
+   "PIA",
+   "McLaren",
+   "+0.877"
+  ],
+  [
+   "HAM",
+   "Ferrari",
+   "+0.951"
+  ],
+  [
+   "GAS",
+   "Alpine",
+   "+1.076"
+  ],
+  [
+   "HUL",
+   "Audi",
+   "+1.206"
+  ]
+ ],
+ "moves": {
+  "NOR": 7,
+  "VER": -1,
+  "LEC": -2,
+  "ANT": 1,
+  "PIA": -3,
+  "HAM": -5,
+  "GAS": 1,
+  "HUL": 4
+ },
+ "insight": [
+  "NOR TOPS FP2",
+  "MARGIN TO P2: 0.141S",
+  "TOP 10 WITHIN 1.206S"
+ ]
+}
