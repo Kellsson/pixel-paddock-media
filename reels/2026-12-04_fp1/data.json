@@ -1,0 +1,65 @@
+{
+ "session_key": 11429,
+ "rows": [
+  [
+   "VER",
+   "Red Bull",
+   "LEADER"
+  ],
+  [
+   "LEC",
+   "Ferrari",
+   "+0.254"
+  ],
+  [
+   "HAM",
+   "Ferrari",
+   "+0.292"
+  ],
+  [
+   "PIA",
+   "McLaren",
+   "+0.326"
+  ],
+  [
+   "IWA",
+   "Red Bull",
+   "+0.342"
+  ],
+  [
+   "ANT",
+   "Mercedes",
+   "+0.346"
+  ],
+  [
+   "VES",
+   "Mercedes",
+   "+0.642"
+  ],
+  [
+   "NOR",
+   "McLaren",
+   "+0.676"
+  ],
+  [
+   "BEA",
+   "Haas",
+   "+0.859"
+  ],
+  [
+   "GAS",
+   "Alpine",
+   "+0.902"
+  ]
+ ],
+ "moves": null,
+ "insight": [
+  "VER TOPS FP1",
+  "MARGIN TO P2: 0.254S",
+  "4 STAND-INS IN ACTION"
+ ],
+ "rookies": [
+  "IWA",
+  "VES"
+ ]
+}
