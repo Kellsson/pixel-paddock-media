@@ -1,0 +1,72 @@
+{
+ "session_key": 11432,
+ "rows": [
+  [
+   "HAD",
+   "Red Bull",
+   "LEADER"
+  ],
+  [
+   "ANT",
+   "Mercedes",
+   "+0.117"
+  ],
+  [
+   "RUS",
+   "Mercedes",
+   "+0.204"
+  ],
+  [
+   "VER",
+   "Red Bull",
+   "+0.208"
+  ],
+  [
+   "PIA",
+   "McLaren",
+   "+0.266"
+  ],
+  [
+   "HAM",
+   "Ferrari",
+   "+0.269"
+  ],
+  [
+   "NOR",
+   "McLaren",
+   "+0.353"
+  ],
+  [
+   "LEC",
+   "Ferrari",
+   "+0.434"
+  ],
+  [
+   "LIN",
+   "Racing Bulls",
+   "+1.010"
+  ],
+  [
+   "LAW",
+   "Racing Bulls",
+   "+1.263"
+  ]
+ ],
+ "moves": {
+  "HAD": 5,
+  "ANT": 3,
+  "RUS": -1,
+  "VER": 0,
+  "PIA": -2,
+  "HAM": 1,
+  "NOR": -6,
+  "LEC": 0,
+  "LIN": 0,
+  "LAW": 1
+ },
+ "insight": [
+  "HAD: FIRST F1 POLE",
+  "0.117S AHEAD OF ANT",
+  "TOP 10 WITHIN 1.263S"
+ ]
+}
