@@ -59,6 +59,7 @@ The two fastest laps overlaid on one line (leader on top, the other as a ghost),
 | Session | Video |
 |---|---|
 | Las Vegas 2026 quali: Antonelli vs Verstappen (56 s, scheduled 26 Nov) | [duels/2026_lasvegas/duel.mp4](duels/2026_lasvegas/duel.mp4) |
+| Abu Dhabi 2026 quali: Hadjar vs Antonelli (53 s, posted 5 Dec, IG + YouTube) | [duels/2026_abudhabi/duel.mp4](duels/2026_abudhabi/duel.mp4) |
 
 Engine: `engine/duel.py`, config `engine/duel_lasvegas26.py`, sources [SOURCES_DUEL.md](SOURCES_DUEL.md).
 

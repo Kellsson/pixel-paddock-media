@@ -28,3 +28,7 @@ Visual licence: the cars are drawn side by side (each on its own half of the tra
 - "ANT topped all 3 practices": crash.net, RaceFans, total-motorsport.com. "RUS 6th pole of 2026", "Mercedes front row" (first lock-out since Canada): crash.net, formula1.com.
 - Tow check: OpenF1 positions of all cars during both laps – no car within ~100 m of either driver for most of the lap, so no tow claim.
 - Both cars are Mercedes; ANT is drawn in silver only to tell the two apart (not a livery claim).
+
+## Abu Dhabi 2026 qualifying: Hadjar vs Antonelli (05.12.26)
+- Laps, sector times, telemetry: OpenF1 qualifying session (HAD lap 11: 1:23.956 = 17.196 / 35.882 / 30.878; ANT lap 19: 1:24.073 = 17.171 / 35.913 / 30.989). Gap 0.117 s.
+- "First F1 pole", "from his first Q3 run": F1.com ("Hadjar storms to maiden pole position in Abu Dhabi"), The Race ("Hadjar dominates Abu Dhabi qualifying to take first F1 pole"), Motorsport.com qualifying report.
