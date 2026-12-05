@@ -1,0 +1,5 @@
+ref/*.json
+
+# derived from OpenF1 position data (CC BY-NC-SA) - stays local, rebuild with the fetch/start-replay scripts
+*/dataline.csv
+*/centreline_imagesnap.csv

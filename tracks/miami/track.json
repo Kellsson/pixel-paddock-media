@@ -1,0 +1,100 @@
+{
+ "id": "miami",
+ "name": "Miami International Autodrome",
+ "gp": "Miami Grand Prix",
+ "country": "USA",
+ "type": "temporary",
+ "notes": "Laid out in the Hard Rock Stadium car parks; grandstands, pit building, walls and bridges exist only around the race weekend.",
+ "length_m_data": 5337,
+ "direction": "anticlockwise (check)",
+ "centreline": {
+  "file": "centreline.csv",
+  "what": "MASTER track centre: OSM raceway ways (relation 'Miami International Autodrome'), ICP-aligned onto the NAIP-snapped line, Douglas-Peucker + Chaikin (straights exactly straight), 1 m steps",
+  "length_m": 5375,
+  "half_width_m": 7.0,
+  "tools": "tools/osm_master.py + tools/master_clean.py"
+ },
+ "landcover": {
+  "file": "landcover.npz",
+  "res_m": 1.0,
+  "classes": [
+   "asphalt",
+   "concrete",
+   "grass",
+   "trees",
+   "water",
+   "roof",
+   "runoff",
+   "soil"
+  ],
+  "from": "ref images via tools/landcover.py"
+ },
+ "render": {
+  "surroundings": "objects",
+  "barrier": "walls",
+  "runoff": "painted cyan outside tight bends",
+  "kerbs": "inside of bends only"
+ },
+ "openf1": {
+  "race_2026": 11280
+ },
+ "landmarks": [
+  "Hard Rock Stadium (inside the loop, centre)",
+  "canal along the back straight (north)",
+  "pedestrian bridges over the track (5)",
+  "'Miami' lettering in the T11-T12 hairpin run-off"
+ ],
+ "sources": [
+  "Imagery: USDA National Agriculture Imagery Program (NAIP), public domain \u2013 credit 'USDA NAIP' (3 screenshots supplied by Marius, 4 Dec 2026)",
+  "Racing line: OpenF1 (CC BY-NC-SA) \u2013 derived centre line only",
+  "Track geometry + stadium footprint: OpenStreetMap contributors (ODbL) \u2013 credit '\u00a9 OpenStreetMap contributors'"
+ ],
+ "objects": {
+  "file": "objects.json",
+  "from": "tools/objects.py"
+ },
+ "dataline": {
+  "file": "dataline.csv",
+  "what": "OpenF1 racing line (lap 2, 10 cars) in the same s steps \u2013 cars are projected onto it, then drawn on the centre line",
+  "max_offset_m": 16.9,
+  "median_offset_m": 5.2
+ },
+ "stadium": "square shell from the OSM footprint (side 266 m), bowl size from NAIP",
+ "style": {
+  "limit_line": "#c8ecf2",
+  "verge": "#4a4a52",
+  "wall": "#cccccc",
+  "kerbs": "orange #e8782e / white",
+  "runoff": "cyan, white border, red/white TecPro behind",
+  "pitlane": "OSM 'Pit Lane' way: 12 m, pit wall, working lane with boxes, garages"
+ },
+ "render_style": {
+  "limit_line": [
+   200,
+   236,
+   242
+  ],
+  "verge": [
+   74,
+   74,
+   82
+  ],
+  "wall": [
+   204,
+   204,
+   204
+  ],
+  "kerb_a": [
+   232,
+   120,
+   46
+  ],
+  "kerb_b": [
+   240,
+   240,
+   236
+  ],
+  "tecpro": true,
+  "tiles": true
+ }
+}

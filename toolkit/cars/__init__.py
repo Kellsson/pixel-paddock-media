@@ -28,7 +28,26 @@ SHAPES = {"top": [
     "TTT.bbbbbbb.TTT",
     "TTT...bbb...TTT",
     "...wwwwwwwww...",
-    "...w.......w..."]}
+    "...w.......w..."],
+    # small top view (9x17) for the long-form top-view world (1 px = 1/3 m), same colour keys
+    "top_s": [
+    "..wwwww..",
+    "....a....",
+    "TT..b..TT",
+    "TT.bbb.TT",
+    "...bab...",
+    "...bbb...",
+    "..bbhbb..",
+    "..bcccb..",
+    ".bbbbbbb.",
+    ".bsbbbsb.",
+    ".bbaaabb.",
+    "..bbbbb..",
+    "TT.bbb.TT",
+    "TT.bbb.TT",
+    "TT.bab.TT",
+    "...www...",
+    ".wwwwwww."]}
 TYRE, COCKPIT, HELMET = (92, 86, 76), (20, 18, 16), (236, 227, 207)
 _cache = {}
 def teams(season=2026):
