@@ -1,0 +1,72 @@
+{
+ "rows": [
+  [
+   "VER",
+   "Red Bull",
+   "1:27:36.635"
+  ],
+  [
+   "PIA",
+   "McLaren",
+   "+1.672"
+  ],
+  [
+   "ANT",
+   "Mercedes",
+   "+2.315"
+  ],
+  [
+   "RUS",
+   "Mercedes",
+   "+9.533"
+  ],
+  [
+   "NOR",
+   "McLaren",
+   "+13.790"
+  ],
+  [
+   "HAM",
+   "Ferrari",
+   "+15.802"
+  ],
+  [
+   "LEC",
+   "Ferrari",
+   "+17.050"
+  ],
+  [
+   "HAD",
+   "Red Bull",
+   "+23.772"
+  ],
+  [
+   "GAS",
+   "Alpine",
+   "+74.443"
+  ],
+  [
+   "BEA",
+   "Haas",
+   "+83.174"
+  ]
+ ],
+ "moves": {
+  "VER": 3,
+  "PIA": 3,
+  "ANT": -1,
+  "RUS": -1,
+  "NOR": 2,
+  "HAM": 0,
+  "LEC": 1,
+  "HAD": -7,
+  "GAS": 2,
+  "BEA": 4
+ },
+ "insight": [
+  "VER WINS THE FINALE",
+  "NOR +5S: P4 TO P5",
+  "RBR P3 IN TEAMS BY 1 PT"
+ ],
+ "source": "FIA final race classification 06.12.26 (incl. Car 1 +5s)"
+}
