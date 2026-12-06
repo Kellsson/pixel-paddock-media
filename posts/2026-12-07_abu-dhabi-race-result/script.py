@@ -153,6 +153,61 @@ cmp=Image.new("RGB",(3*550+10,2*685+10),(60,60,60))
 for k,n in enumerate(["2_1","2_2","2_3","2n_1","2n_2","2n_3"]): cmp.paste(Image.open(f"{OUT}/{n}.png").resize((540,675)),(10+(k%3)*550,10+(k//3)*685))
 cmp.save(f"{OUT}/compare_v2.png")
 
+# --- V3 in layout L2 with taller scenes (Marius 06.12.: "grafik etwas größer") ---
+SH = 146
+def calm_t(d): r(d, 130, SH-16, 199, SH-1, BG)
+
+def s_slope_t():
+    im = Image.new("RGB",(200,SH),BG); d=ImageDraw.Draw(im)
+    tx(d,6,4,"GRID > FINISH, TOP 10 FINISHERS",INK)
+    tx(d,22,14,"GRID",MUT); tx(d,150,14,"FINISH",MUT)
+    def Y(p): return 25+(p-1)*10.4
+    order=sorted(FIN,key=lambda c:GRIDP[c])
+    for j,c in enumerate(order):
+        lab=f"P{GRIDP[c]} {c}"; tx(d,44-len(lab)*4,int(Y(j+1))-2,lab,INK)
+        f=FIN.index(c)+1
+        d.line([(46,int(Y(j+1))),(146,int(Y(f)))],fill=hx(TC[c]))
+    for i,c in enumerate(FIN): tx(d,150,int(Y(i+1))-2,f"P{i+1} {c}",INK)
+    calm_t(d); return im
+
+def s_podium_t():
+    im = Image.new("RGB",(200,SH),BG); d=ImageDraw.Draw(im)
+    tx(d,6,4,"PODIUM, ABU DHABI GP",INK)
+    base=116
+    for c,x,h,p,g in (("PIA",20,46,"2","+1.672"),("VER",78,62,"1","WINNER"),("ANT",136,34,"3","+2.315")):
+        col=hx(TC[c]); y=base-h
+        r(d,x,y,x+46,base,BOXC); r(d,x,y,x+46,y+2,col)
+        tx(d,x+21,y+8,p,GREEN if p=="1" else INK); tx(d,x+17,y-10,c,INK); tx(d,x+23-len(g)*2,y+20,g,MUT)
+    d.line([(6,base),(194,base)],fill=SL)
+    tx(d,6,124,"VER PASSED PIA ON LAP 57 OF 58",MUT); calm_t(d); return im
+
+def s_teams_t():
+    im = Image.new("RGB",(200,SH),BG); d=ImageDraw.Draw(im)
+    tx(d,6,4,"FINAL 2026 CONSTRUCTORS",INK)
+    rows=[("RUS","MERCEDES",736),("LEC","FERRARI",545),("VER","RED BULL",485),("NOR","MCLAREN",484)]
+    for k,(c,nm,p) in enumerate(rows):
+        y=20+k*22; w=int(p/736*96)
+        tx(d,6,y+5,f"P{k+1}",MUT); tx(d,22,y+5,nm,INK)
+        r(d,70,y+1,70+w,y+14,hx(TC[c])); tx(d,74+w,y+5,str(p),INK)
+    tx(d,6,112,"RED BULL P3 BY ONE POINT",INK); tx(d,6,122,"DECIDED IN THE STEWARDS ROOM",MUT)
+    calm_t(d); return im
+
+def slide_l2t(k, head, scene, figt, bod, foot, name):
+    im, d = page_l2(k); tabs_at(im, d, k, 40)
+    y = headline(im, head, top=150)
+    y = cover_image(im, d, scene(), y + 70, HUD)
+    fig(im, y + 55, figt, k)
+    body(im, y + 90, bod)
+    footer_l2(im, d, foot); im.save(f"{OUT}/{name}.png")
+
+TABS[:] = ["1 GRID", "2 PODIUM", "3 TEAMS"]
+slide_l2t(1,"ABU DHABI: HOW THE TOP 10 MOVED",s_slope_t,"Starting grid vs finish, top 10.","Verstappen won from fourth on the grid.","SWIPE >>>","3n_1")
+slide_l2t(2,"VERSTAPPEN WINS, PIASTRI AND ANTONELLI ON PODIUM",s_podium_t,"Abu Dhabi GP podium.","The top three were covered by 2.315 seconds.","SWIPE >>>","3n_2")
+slide_l2t(3,"FINAL 2026 TEAMS: RED BULL THIRD BY ONE POINT",s_teams_t,"Constructors' championship, top four.","Mercedes champions with 736 points.","FOLLOW","3n_3")
+sh3=Image.new("RGB",(3*550+10,685+10),(60,60,60))
+for k,n in enumerate(["3n_1","3n_2","3n_3"]): sh3.paste(Image.open(f"{OUT}/{n}.png").resize((540,675)),(10+k*550,10))
+sh3.save(f"{OUT}/v3_new.png")
+
 names=[f"{v}_{i}" for v in "123" for i in "123"]
 sh=Image.new("RGB",(3*550+10,3*685+10),(60,60,60))
 for k,n in enumerate(names): sh.paste(Image.open(f"{OUT}/{n}.png").resize((540,675)),(10+(k%3)*550,10+(k//3)*685))
