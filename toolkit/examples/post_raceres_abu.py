@@ -1,5 +1,6 @@
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import random
 from PIL import Image, ImageDraw
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"post_fri.py")).read().split("def slide(")[0].replace('"out_fri"','"out_rres_abu"').replace('DATE = "07.11.26"','DATE = "06.12.26"').replace('HUD = "23.70S 46.70W"','HUD = "24.47N 54.60E"'))
 # Abu Dhabi GP 2026 race result carousel (Marius 06.12.: "ja gern ergebnis karussell bauen").
@@ -108,6 +109,50 @@ TABS[:] = ["1 GRID", "2 PODIUM", "3 TEAMS"]
 slide(1,"ABU DHABI: HOW THE TOP 10 MOVED",s_slope,"Starting grid vs finish, top 10.","Verstappen won from fourth on the grid.","SWIPE >>>","3_1")
 slide(2,"VERSTAPPEN WINS, PIASTRI AND ANTONELLI ON PODIUM",s_podium,"Abu Dhabi GP podium.","The top three were covered by 2.315 seconds.","SWIPE >>>","3_2")
 slide(3,"FINAL 2026 TEAMS: RED BULL THIRD BY ONE POINT",s_teams,"Constructors' championship, top four.","Mercedes champions with 736 points.","FOLLOW","3_3")
+
+# --- Layout L2 (Marius 06.12.: wordmark/date into the footer, no S1-S3; tabs on top for focus on the headline) ---
+def page_l2(n):
+    im = Image.new("RGB", (W, H), C["paper"]); d = ImageDraw.Draw(im); rr = random.Random(n)
+    for _ in range(1500):
+        x, y = rr.randrange(0, W, G), rr.randrange(0, H, G); R(d, x, y, x + G, y + G, C["speck"])
+    return im, d
+
+def tabs_at(im, d, k, y0):
+    from pp2 import SECT
+    tw = (W - 80 - 2*12) // 3
+    for i, lab in enumerate(TABS):
+        x0 = 40 + i*(tw + 12); x1 = x0 + tw; on = (i == k-1)
+        if on: R(d, x0, y0, x1, y0 + 52, SECT[i])
+        else:
+            R(d, x0, y0, x1, y0 + 52, C["rule"]); R(d, x0+5, y0+5, x1-5, y0+47, C["paper"])
+        lw = tlen("labelb" if on else "label", lab)
+        text(im, x0 + (tw - lw)//2, y0 + 40, lab, "labelb" if on else "label", C["paper"] if on else C["mute"])
+
+def footer_l2(im, d, txt):
+    R(d, 40, H - 90, W - 40, H - 85, C["ink"])
+    flag(d, 40, H - 65)
+    text(im, 85, H - 40, "THE PIXEL PADDOCK", "label", C["ink"])
+    xs = W - 40 - tlen("label", txt)
+    text(im, xs, H - 40, txt, "label", GREEN)
+    xd = 85 + tlen("label", "THE PIXEL PADDOCK") + 30
+    text(im, xd, H - 40, DATE, "label", C["mute"])
+
+def slide_l2(k, head, scene, figt, bod, foot, name):
+    im, d = page_l2(k); tabs_at(im, d, k, 40)
+    y = headline(im, head, top=150)
+    y = cover_image(im, d, scene(), y + 75, HUD)
+    fig(im, y + 60, figt, k)
+    body(im, y + 95, bod)
+    footer_l2(im, d, foot); im.save(f"{OUT}/{name}.png")
+
+TABS[:] = ["1 PENALTY", "2 GRID", "3 DRIVERS"]
+slide_l2(1,"ONE POINT: RED BULL BEAT MCLAREN TO P3",s_penalty,"The 5-second penalty after the flag.","Norris dropped from fourth to fifth.","SWIPE >>>","2n_1")
+slide_l2(2,"VERSTAPPEN FROM P4 TO VICTORY",s_slope,"Starting grid vs finish, top 10.","Polesitter Hadjar finished eighth.","SWIPE >>>","2n_2")
+slide_l2(3,"FINAL STANDINGS: NORRIS P4 BY A SINGLE POINT",s_drivers,"Drivers' championship, top six.","Champion Antonelli finishes on 442 points.","FOLLOW","2n_3")
+cmp=Image.new("RGB",(3*550+10,2*685+10),(60,60,60))
+for k,n in enumerate(["2_1","2_2","2_3","2n_1","2n_2","2n_3"]): cmp.paste(Image.open(f"{OUT}/{n}.png").resize((540,675)),(10+(k%3)*550,10+(k//3)*685))
+cmp.save(f"{OUT}/compare_v2.png")
+
 names=[f"{v}_{i}" for v in "123" for i in "123"]
 sh=Image.new("RGB",(3*550+10,3*685+10),(60,60,60))
 for k,n in enumerate(names): sh.paste(Image.open(f"{OUT}/{n}.png").resize((540,675)),(10+(k%3)*550,10+(k//3)*685))
