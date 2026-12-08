@@ -161,6 +161,74 @@
    176,
    170,
    158
+  ],
+  "brake_boards": [
+   {
+    "corner": 3,
+    "s_corner": 859,
+    "s_brake": 782,
+    "side": 1.0,
+    "boards": [
+     [
+      300,
+      559
+     ],
+     [
+      200,
+      659
+     ],
+     [
+      100,
+      759
+     ]
+    ],
+    "v_from": 253,
+    "v_to": 110
+   },
+   {
+    "corner": 6,
+    "s_corner": 1960,
+    "s_brake": 1874,
+    "side": -1.0,
+    "boards": [
+     [
+      300,
+      1660
+     ],
+     [
+      200,
+      1760
+     ],
+     [
+      100,
+      1860
+     ]
+    ],
+    "v_from": 273,
+    "v_to": 177
+   },
+   {
+    "corner": 16,
+    "s_corner": 5472,
+    "s_brake": 5414,
+    "side": -1.0,
+    "boards": [
+     [
+      300,
+      5172
+     ],
+     [
+      200,
+      5272
+     ],
+     [
+      100,
+      5372
+     ]
+    ],
+    "v_from": 254,
+    "v_to": 105
+   }
   ]
  },
  "corners": {
@@ -238,6 +306,77 @@
     18,
     5721
    ]
+  ]
+ },
+ "brake_boards": {
+  "source": "heavy braking (>= 80 km/h) on the reference lap (OpenF1 car_data), boards = 300/200/100 m to the official corner position",
+  "list": [
+   {
+    "corner": 3,
+    "s_corner": 859,
+    "s_brake": 782,
+    "side": 1.0,
+    "boards": [
+     [
+      300,
+      559
+     ],
+     [
+      200,
+      659
+     ],
+     [
+      100,
+      759
+     ]
+    ],
+    "v_from": 253,
+    "v_to": 110
+   },
+   {
+    "corner": 6,
+    "s_corner": 1960,
+    "s_brake": 1874,
+    "side": -1.0,
+    "boards": [
+     [
+      300,
+      1660
+     ],
+     [
+      200,
+      1760
+     ],
+     [
+      100,
+      1860
+     ]
+    ],
+    "v_from": 273,
+    "v_to": 177
+   },
+   {
+    "corner": 16,
+    "s_corner": 5472,
+    "s_brake": 5414,
+    "side": -1.0,
+    "boards": [
+     [
+      300,
+      5172
+     ],
+     [
+      200,
+      5272
+     ],
+     [
+      100,
+      5372
+     ]
+    ],
+    "v_from": 254,
+    "v_to": 105
+   }
   ]
  }
 }

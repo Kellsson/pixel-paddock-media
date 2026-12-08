@@ -5,7 +5,7 @@ Accuracy: lap and sector times are official (OpenF1 laps = FIA timing, cross-che
 Positions come from OpenF1 location (~4 Hz). Each car's distance-over-time curve is projected onto the master centre
 line (continuity-constrained) and pinned to its official sector splits, so every car crosses each sector line and the
 finish line at exactly its official time. The live gaps in the tower are measured at the leading car's position.
-The lateral position is the car's own measured racing line, smoothed and kept on the track.
+All cars run on the centre line, so the ten laps lie exactly on top of each other (ghost overlay).
 OpenF1 data is CC BY-NC-SA: raw data stays local (/home/claude/data/<key>).
 
 Usage: python3 q3_overlay.py <config> still|video [out_dir]      configs: gbr26
@@ -93,9 +93,8 @@ for c in cars:
             out[m] = oa + (tm(dd[m]) - ta) * (ob - oa) / max(1e-6, tb - ta)
         return out
     dd = np.linspace(-150, LEN + 150, 8000); c["dgrid"] = dd; c["Tgrid"] = np.maximum.accumulate(Tof(dd))
-    # racing line as a function of distance, smoothed (1 s) and kept on the track
-    lat_d = np.interp(dd, np.maximum.accumulate(c["d_raw"]), c["lat_raw"])
-    c["lat"] = np.clip(g1(lat_d, 40, mode="nearest"), -(HALF - 1.3), HALF - 1.3)
+    # ghost overlay: every car on the centre line (Marius 8 Dec), so the laps lie exactly on top of each other
+    c["lat"] = np.zeros_like(dd)
 
 def dist(c, t): return float(np.interp(t, c["Tgrid"], c["dgrid"]))
 def pose(c, t):
@@ -112,11 +111,11 @@ def fmt(x):
     m = int(x // 60); return f"{m}:{x - 60 * m:06.3f}" if m else f"{x:.3f}"
 
 def hud(im, t):
-    order = sorted(cars, key=lambda c: (-(dist(c, t)) if t < c["lap"] else -1e9 + c["lap"]))
-    if any(t >= c["lap"] for c in cars):
-        fin = sorted([c for c in cars if t >= c["lap"]], key=lambda c: c["lap"]); run = [c for c in order if t < c["lap"]]
-        order = fin + run
     lead = max(cars, key=lambda c: dist(c, t))
+    # order = by the shown time gap (finished cars first, by official lap time), so order and gaps always agree
+    fin = sorted([c for c in cars if t >= c["lap"]], key=lambda c: c["lap"])
+    run = sorted([c for c in cars if t < c["lap"]], key=lambda c: 0.0 if c is lead else gap(c, t, lead))
+    order = fin + run
     # title
     panel(im, 40, 40, 1000, 150)
     text(im, 70, 66, "F1 Q3 OVERLAY", 5, B["acc"], shadow=None)
@@ -133,18 +132,20 @@ def hud(im, t):
     panel(im, 540, y0 - 6, 500, 56)
     text(im, 560, y0 + 10, "POLE LAP", 3, B["mute"], "silk", shadow=None)
     text(im, 1020, y0 + 6, fmt(tt), 4, B["acc"], anchor="r", shadow=None)
-    # tower
-    x0, yt, rh = 40, 300, 50
-    panel(im, x0, yt, 380, 30 + rh * 10)
-    for i, c in enumerate(order):
-        y = yt + 18 + i * rh; done = t >= c["lap"]
-        im.paste(Image.new("RGB", (8, 34), c["col"]), (x0 + 16, y))
-        text(im, x0 + 36, y + 4, f"{i + 1:>2}", 3, B["acc"] if i == 0 else B["mute"], shadow=None)
-        text(im, x0 + 104, y + 4, c["code"], 3, B["ink"], shadow=None)
-        if done: txt, col = fmt(c["lap"]) if i == 0 else f"+{c['lap'] - order[0]['lap']:.3f}", (B["acc"] if i == 0 else B["ink"])
+    # tower: top 3 only (keeps the map free)
+    x0, yt, rh = 40, 290, 56
+    panel(im, x0, yt, 520, 24 + rh * 3)
+    rows = order if t > 0.3 else cars
+    for i, c in enumerate(rows[:3]):
+        y = yt + 16 + i * rh; done = t >= c["lap"]
+        im.paste(Image.new("RGB", (10, 40), c["col"]), (x0 + 16, y))
+        text(im, x0 + 40, y + 4, f"{i + 1}", 4, B["acc"] if i == 0 else B["mute"], shadow=None)
+        text(im, x0 + 96, y + 4, c["code"], 4, B["ink"], shadow=None)
+        if t <= 0.3: txt, col = c["q3"], B["mute"]
+        elif done: txt, col = (fmt(c["lap"]) if i == 0 else f"+{c['lap'] - rows[0]['lap']:.3f}"), (B["acc"] if i == 0 else B["ink"])
         elif c is lead: txt, col = "LEADS", B["acc"]
         else: txt, col = f"+{max(0.0, gap(c, t, lead)):.3f}", B["mute"]
-        text(im, x0 + 360, y + 8, txt, 3, col, "silk", anchor="r", shadow=None)
+        text(im, x0 + 500, y + 8, txt, 3, col, "silk", anchor="r", shadow=None)
     # footer
     text(im, W // 2, H - 70, "DATA: OPENF1 / FIA TIMING   MAP: (C) OPENSTREETMAP", 2, B["mute"], "silk", anchor="c", shadow=(10, 9, 8))
 
@@ -154,11 +155,16 @@ def label(im, x, y, c, below=False):
     text(im, x, yy + 6, c["code"], 2, B["ink"], "silk", anchor="c", shadow=None)
 
 # ---------------- camera + render ----------------
+FREE = (520, H - 110)                                              # screen rows free of HUD
 def cam_target(t):
-    ps = np.array([pose(c, t)[0] for c in cars]); ds = np.array([dist(c, t) for c in cars])
-    view = max(150.0, (ds.max() - ds.min()) * 1.25 + 90)          # metres to show along the long screen side
-    zoom = float(np.clip(H / (6.0 * view), 0.9, 2.2))
-    return np.median(ps, 0), zoom
+    """frame every car (leader to last) inside the free area below the HUD"""
+    ps = np.array([pose(c, max(t, 0.0))[0] for c in cars])
+    lo, hi = ps.min(0), ps.max(0); ctr = (lo + hi) / 2; ext = hi - lo
+    fh = FREE[1] - FREE[0]
+    zoom = float(np.clip(min((W - 180) / (6.0 * max(ext[0], 1) + 1e-6), (fh - 160) / (6.0 * max(ext[1], 1) + 1e-6), 2.2), 0.6, 2.2))
+    zoom = min(zoom, 2.2)
+    dy = ((FREE[0] + FREE[1]) / 2 - H / 2) / (6.0 * zoom)           # pack centred in the free area
+    return ctr + np.array([0.0, dy]), zoom
 
 def render(t, cam, zoom):
     im, org = world.frame(cam[0], cam[1], zoom)
@@ -169,9 +175,16 @@ def render(t, cam, zoom):
         if -80 < x < W + 80 and -80 < y < H + 80: draw_car(im, c["team"], x, y, hd, k=k)
     for i, c in enumerate(sorted(cars, key=lambda c: -dist(c, tt))):     # alternate above / below along the queue
         p, hd, d = pose(c, tt); x, y = world.screen(p, org)
-        if 0 < x < W and 160 < y < H - 120: label(im, x, y, c, below=i % 2 == 1)
+        if 0 < x < W and FREE[0] < y < H - 120: label(im, x, y, c, below=i % 2 == 1)
     hud(im, tt)
     return im
+
+def intro_card(im, u):
+    panel(im, 90, 640, 900, 420, edge=B["acc"], alpha=int(245 * u))
+    if u < 1: return
+    text(im, W // 2, 690, "10 LAPS. 1 TRACK.", 4, B["acc"], anchor="c", shadow=None)
+    for k, ln in enumerate(["THE BEST Q3 LAP OF EACH TOP-10", "DRIVER - ALL STARTING TOGETHER", "AT THE TIMING LINE", "", "REAL TIME  1:1"]):
+        text(im, W // 2, 770 + k * 52, ln, 3, B["acc"] if ln.startswith("REAL") else B["ink"], "silk", anchor="c", shadow=None)
 
 def end_card(im):
     panel(im, 90, 520, 900, 900, edge=B["acc"], alpha=245)
@@ -192,9 +205,10 @@ if __name__ == "__main__":
         fps = 30; TEND = max(c["lap"] for c in cars) + 0.6
         ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps), "-i", "-",
                                "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", f"{OUT}/{KEY}_q3_overlay.mp4"], stdin=subprocess.PIPE)
-        cam, z = cam_target(0.0)
-        for i in range(int(1.5 * fps)):                               # hold on the line before the laps start
-            ff.stdin.write(render(0.0, cam, z).tobytes())
+        cam, z = cam_target(0.0); z = min(z, 1.6)
+        base = render(0.0, cam, z)
+        for i in range(int(3.0 * fps)):                               # hold on the line: intro card (real time 1:1)
+            im = base.copy(); intro_card(im, min(1, i / 8) if i < int(2.6 * fps) else 0); ff.stdin.write(im.tobytes())
         for i in range(int(TEND * fps)):
             t = i / fps; tgt, zt = cam_target(t)
             cam = cam + (tgt - cam) * 0.12; z = z + (zt - z) * 0.04
@@ -206,8 +220,8 @@ if __name__ == "__main__":
         ff.stdin.close(); ff.wait()
         # chiptune soundtrack (music.py): intro on the line, race, tension in the last sector, finish, result card
         import music, wave
-        total = 1.5 + TEND + 4.5; lead_s3 = 1.5 + float(np.interp(DSEC[2], cars[0]["dgrid"], cars[0]["Tgrid"]))
-        song = music.song(total + 1, [(0, "title"), (1.5, "race"), (lead_s3, "tension"), (1.5 + cars[0]["lap"] - 6, "finish"), (1.5 + TEND, "podium")])
+        total = 3.0 + TEND + 4.5; lead_s3 = 3.0 + float(np.interp(DSEC[2], cars[0]["dgrid"], cars[0]["Tgrid"]))
+        song = music.song(total + 1, [(0, "title"), (3.0, "race"), (lead_s3, "tension"), (3.0 + cars[0]["lap"] - 6, "finish"), (3.0 + TEND, "podium")])
         n = int(total * music.SR); fade = np.ones(n); fade[-int(1.5 * music.SR):] = np.linspace(1, 0, int(1.5 * music.SR))
         mixd = np.clip(song[:n] * fade, -1, 1)
         wav = f"{OUT}/{KEY}_q3_music.wav"

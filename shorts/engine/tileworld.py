@@ -35,6 +35,26 @@ def outline(A, m, col=PAPER):
     A[ndi.binary_dilation(m) & ~m] = col
 
 
+def brake_boards(w, A, zones):
+    """300 / 200 / 100 m boards before heavy-braking corners (track.json -> brake_boards), outside of the bend:
+    ink board, paper digits in the 3x5 pixel font, paper outline, small drop shadow"""
+    Tn = np.gradient(w.C, axis=0); Tn /= np.linalg.norm(Tn, axis=1)[:, None]; Nn = np.stack([-Tn[:, 1], Tn[:, 0]], 1)
+    for z in zones:
+        for dist_, s_ in z["boards"]:
+            i = int(s_) % len(w.C); p = w.C[i] + Nn[i] * z["side"] * (w.half + 4.5)
+            q = np.round(w.to_art(p)).astype(int); txt = str(dist_)
+            bw, bh = len(txt) * 4 + 3, 9; x0, y0 = q[0] - bw // 2, q[1] - bh // 2
+            if x0 < 1 or y0 < 1 or x0 + bw + 3 >= w.w or y0 + bh + 3 >= w.h: continue
+            A[y0 + 2:y0 + bh + 2, x0 + 2:x0 + bw + 2] = (np.asarray(A[y0 + 2:y0 + bh + 2, x0 + 2:x0 + bw + 2], float) * 0.55).astype(np.uint8)
+            A[y0 - 1:y0 + bh + 1, x0 - 1:x0 + bw + 1] = PAPER; A[y0:y0 + bh, x0:x0 + bw] = INK
+            cx = x0 + 2
+            for ch in txt:
+                for r_, row in enumerate(GLYPH[ch]):
+                    for c_, b in enumerate(row):
+                        if b == "1": A[y0 + 2 + r_, cx + c_] = PAPER
+                cx += 4
+
+
 def corner_tags(w, A, corners):
     """nerdy corner-number signs (official numbering, MultiViewer): paper box, neon border, neon 'T9' in a 3x5 pixel font,
     on the inside of the bend"""

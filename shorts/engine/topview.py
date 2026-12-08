@@ -643,6 +643,8 @@ class World:
             x_, y_ = int(car[0]), int(car[1])
             if 8 <= y_ < self.h - 8 and 8 <= x_ < self.w - 8 and self.D[y_, x_] > self.half + 8 and not self.pit_mask[y_, x_] \
                     and tuple(self.A[y_, x_]) in ((100, 100, 108), (214, 214, 206), (64, 64, 78), (236, 227, 207)): self.parked_car(*car)
+        if self.style.get("brake_boards"):
+            import tileworld; tileworld.brake_boards(self, A, self.style["brake_boards"])
         if self.style.get("corner_tags") and self.style.get("corners"):
             import tileworld; tileworld.corner_tags(self, A, self.style["corners"])
 

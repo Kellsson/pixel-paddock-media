@@ -77,6 +77,7 @@ Instead of tracing OSM 1:1, the surroundings are built systematically (`shorts/e
 ## Brand look (Marius, 8 Dec 2026)
 - Tile world and track use the Pixel Paddock palette (brand/README): ink `#ece3cf` instead of pure white for lines/edges, paper-dark 1-px outlines round buildings and stands, saturated two-tone grass checker, sector colours for parked cars, sector-purple seat rows on the track side of grandstands, sky-blue water `#38bdf8` with pixel waves, roof units on big roofs, pixel pebbles in gravel.
 - Nerdy but correct: **corner tags** ("T9", neon on paper) at the official corner positions from MultiViewer (`api.multiviewer.app/api/v1/circuits/<key>/<year>`, Silverstone 2, Miami 151), mapped to the master s and stored in `track.json` → `corners`; on the inside of each bend.
+- **Brake boards** (300/200/100 m): `tools/brake_boards.py` finds the heavy-braking corners on a reference lap (OpenF1 car_data, ≥ 80 km/h lost; Silverstone 2026 pole lap: T3 Village, T6 Brooklands, T16 Vale) and counts down to the official corner position, boards on the outside of the bend; stored in `track.json` → `brake_boards`.
 - Silverstone: concrete apron between track and gravel where the gap is narrow; infield thinned (venue roads ≥ 350 m, no short raceway link pieces or alternative layouts hugging the GP track).
 
 ## Status
