@@ -110,12 +110,13 @@ def gap(c, t, lead):
 def fmt(x):
     m = int(x // 60); return f"{m}:{x - 60 * m:06.3f}" if m else f"{x:.3f}"
 
-def hud(im, t):
+def hud(im, t, full=False):
     lead = max(cars, key=lambda c: dist(c, t))
     # order = by the shown time gap (finished cars first, by official lap time), so order and gaps always agree
     fin = sorted([c for c in cars if t >= c["lap"]], key=lambda c: c["lap"])
     run = sorted([c for c in cars if t < c["lap"]], key=lambda c: 0.0 if c is lead else gap(c, t, lead))
     order = fin + run
+    text(im, W // 2, H - 70, "DATA: OPENF1 / FIA TIMING   MAP: (C) OPENSTREETMAP", 2, B["mute"], "silk", anchor="c", shadow=(10, 9, 8))
     # title
     panel(im, 40, 40, 1000, 150)
     text(im, 70, 66, "F1 Q3 OVERLAY", 5, B["acc"], shadow=None)
@@ -134,6 +135,15 @@ def hud(im, t):
     text(im, 1020, y0 + 6, fmt(tt), 4, B["acc"], anchor="r", shadow=None)
     # tower: top 3 only (keeps the map free)
     x0, yt, rh = 40, 290, 56
+    if full:                                                           # freeze: official Q3 gaps for all ten
+        rh = 46; panel(im, x0, yt, 520, 24 + rh * 10)
+        for i, c in enumerate(cars):
+            y = yt + 14 + i * rh
+            im.paste(Image.new("RGB", (10, 34), c["col"]), (x0 + 16, y))
+            text(im, x0 + 40, y + 2, f"{i + 1:>2}", 3, B["acc"] if i == 0 else B["mute"], shadow=None)
+            text(im, x0 + 120, y + 2, c["code"], 3, B["ink"], shadow=None)
+            text(im, x0 + 500, y + 6, fmt(c["lap"]) if i == 0 else f"+{c['lap'] - cars[0]['lap']:.3f}", 3, B["acc"] if i == 0 else B["ink"], "silk", anchor="r", shadow=None)
+        return
     panel(im, x0, yt, 520, 24 + rh * 3)
     rows = order if t > 0.3 else cars
     for i, c in enumerate(rows[:3]):
@@ -146,27 +156,31 @@ def hud(im, t):
         elif c is lead: txt, col = "LEADS", B["acc"]
         else: txt, col = f"+{max(0.0, gap(c, t, lead)):.3f}", B["mute"]
         text(im, x0 + 500, y + 8, txt, 3, col, "silk", anchor="r", shadow=None)
-    # footer
-    text(im, W // 2, H - 70, "DATA: OPENF1 / FIA TIMING   MAP: (C) OPENSTREETMAP", 2, B["mute"], "silk", anchor="c", shadow=(10, 9, 8))
 
-def label(im, x, y, c, below=False):
-    w = text_w(c["code"], 2, "silk") + 14; yy = y + 28 if below else y - 58
+def label(im, x, y, c, below=False, extra=None):
+    s_ = c["code"] + (" " + extra if extra else ""); w = text_w(s_, 2, "silk") + 14; yy = y + 28 if below else y - 58
     panel(im, int(x - w / 2), int(yy), w, 30, edge=c["col"], alpha=235)
-    text(im, x, yy + 6, c["code"], 2, B["ink"], "silk", anchor="c", shadow=None)
+    text(im, x, yy + 6, s_, 2, B["acc"] if extra == "POLE" else B["ink"], "silk", anchor="c", shadow=None)
 
 # ---------------- camera + render ----------------
 FREE = (520, H - 110)                                              # screen rows free of HUD
-def cam_target(t):
-    """frame every car (leader to last) inside the free area below the HUD"""
-    ps = np.array([pose(c, max(t, 0.0))[0] for c in cars])
+def cam_target(t, group=5, area=FREE):
+    """frame the leading `group` cars (default top 5 on the road) inside the free screen area"""
+    tt = max(t, 0.0); cs = sorted(cars, key=lambda c: -dist(c, tt))[:group]
+    ps = np.array([pose(c, tt)[0] for c in cs])
     lo, hi = ps.min(0), ps.max(0); ctr = (lo + hi) / 2; ext = hi - lo
-    fh = FREE[1] - FREE[0]
-    zoom = float(np.clip(min((W - 180) / (6.0 * max(ext[0], 1) + 1e-6), (fh - 160) / (6.0 * max(ext[1], 1) + 1e-6), 2.2), 0.6, 2.2))
-    zoom = min(zoom, 2.2)
-    dy = ((FREE[0] + FREE[1]) / 2 - H / 2) / (6.0 * zoom)           # pack centred in the free area
+    fh = area[1] - area[0]
+    zoom = float(np.clip(min((W - 260) / (6.0 * max(ext[0], 1)), (fh - 260) / (6.0 * max(ext[1], 1))), 0.6, 2.2))
+    dy = ((area[0] + area[1]) / 2 - H / 2) / (6.0 * zoom)
     return ctr + np.array([0.0, dy]), zoom
 
-def render(t, cam, zoom):
+def keep_in_view(cam, zoom, p, area=FREE, mx=110, my=120):
+    """shift the camera so world point p (the leader) is safely inside the free area"""
+    k = 6.0 * zoom; sx = W / 2 + (p[0] - cam[0]) * k; sy = H / 2 - (p[1] - cam[1]) * k
+    dx = min(0, sx - mx) + max(0, sx - (W - mx)); dyp = min(0, sy - (area[0] + my)) + max(0, sy - (area[1] - my))
+    return cam + np.array([dx / k, -dyp / k])
+
+def render(t, cam, zoom, frozen=False):
     im, org = world.frame(cam[0], cam[1], zoom)
     k = max(2, int(round(2 * zoom)))
     tt = max(t, 0.0)
@@ -175,16 +189,23 @@ def render(t, cam, zoom):
         if -80 < x < W + 80 and -80 < y < H + 80: draw_car(im, c["team"], x, y, hd, k=k)
     for i, c in enumerate(sorted(cars, key=lambda c: -dist(c, tt))):     # alternate above / below along the queue
         p, hd, d = pose(c, tt); x, y = world.screen(p, org)
-        if 0 < x < W and FREE[0] < y < H - 120: label(im, x, y, c, below=i % 2 == 1)
-    hud(im, tt)
+        ex = None if not frozen else ("POLE" if c is cars[0] else f"+{c['lap'] - cars[0]['lap']:.3f}")
+        if 0 < x < W and FREE[0] < y < H - 120: label(im, x, y, c, below=i % 2 == 1, extra=ex)
+    hud(im, tt, full=frozen)
     return im
 
+INTRO_AREA = (1300, H - 110)                                       # during the intro the cars sit below the card
 def intro_card(im, u):
-    panel(im, 90, 640, 900, 420, edge=B["acc"], alpha=int(245 * u))
+    panel(im, 60, 540, 960, 700, edge=B["acc"], alpha=int(245 * u))
     if u < 1: return
-    text(im, W // 2, 690, "10 LAPS. 1 TRACK.", 4, B["acc"], anchor="c", shadow=None)
-    for k, ln in enumerate(["THE BEST Q3 LAP OF EACH TOP-10", "DRIVER - ALL STARTING TOGETHER", "AT THE TIMING LINE", "", "REAL TIME  1:1"]):
-        text(im, W // 2, 770 + k * 52, ln, 3, B["acc"] if ln.startswith("REAL") else B["ink"], "silk", anchor="c", shadow=None)
+    text(im, W // 2, 600, "10 CARS.", 9, B["acc"], anchor="c", shadow=None)
+    text(im, W // 2, 720, "1 LAP.", 9, B["ink"], anchor="c", shadow=None)
+    text(im, W // 2, 862, "THE TOP 10 OF Q3", 4, B["ink"], anchor="c", shadow=None)
+    text(im, W // 2, 920, "ON TRACK AT ONCE", 4, B["ink"], anchor="c", shadow=None)
+    w = text_w("REAL TIME", 5) + 60
+    im.paste(Image.new("RGB", (w, 92), B["acc"]), (W // 2 - w // 2, 1010))
+    text(im, W // 2, 1034, "REAL TIME", 5, B["paper"], anchor="c", shadow=None)
+    text(im, W // 2, 1150, "WHO IS QUICKEST WHERE?", 3, B["mute"], "silk", anchor="c", shadow=None)
 
 def end_card(im):
     panel(im, 90, 520, 900, 900, edge=B["acc"], alpha=245)
@@ -199,29 +220,39 @@ def end_card(im):
 
 if __name__ == "__main__":
     if MODE == "still":
-        for t in (0.0, 20.0, 45.0, 70.0, 88.4):
-            cam, z = cam_target(t); render(t, cam, z).save(f"{OUT}/{KEY}_q3_{t:05.1f}.png"); print("still", t)
+        cam, z = cam_target(0.0, 10, INTRO_AREA); im = render(0.0, cam, z); intro_card(im, 1); im.save(f"{OUT}/{KEY}_q3_intro.png")
+        for t in (20.0, 45.0, 70.0):
+            cam, z = cam_target(t); cam = keep_in_view(cam, z, pose(max(cars, key=lambda c: dist(c, t)), t)[0])
+            render(t, cam, z).save(f"{OUT}/{KEY}_q3_{t:05.1f}.png"); print("still", t)
+        TP = cars[0]["lap"]; cam, z = cam_target(TP, 10); render(TP, cam, z, frozen=True).save(f"{OUT}/{KEY}_q3_freeze.png")
     else:
-        fps = 30; TEND = max(c["lap"] for c in cars) + 0.6
+        fps = 30; TP = cars[0]["lap"]                               # stop the clock when the pole car reaches the line
         ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps), "-i", "-",
                                "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", f"{OUT}/{KEY}_q3_overlay.mp4"], stdin=subprocess.PIPE)
-        cam, z = cam_target(0.0); z = min(z, 1.6)
+        cam, z = cam_target(0.0, 10, INTRO_AREA); z = min(z, 1.8)
         base = render(0.0, cam, z)
-        for i in range(int(3.0 * fps)):                               # hold on the line: intro card (real time 1:1)
-            im = base.copy(); intro_card(im, min(1, i / 8) if i < int(2.6 * fps) else 0); ff.stdin.write(im.tobytes())
-        for i in range(int(TEND * fps)):
-            t = i / fps; tgt, zt = cam_target(t)
-            cam = cam + (tgt - cam) * 0.12; z = z + (zt - z) * 0.04
+        INTRO = 3.5
+        for i in range(int(INTRO * fps)):                               # hold on the line: intro card
+            im = base.copy(); intro_card(im, min(1, i / 8) if i < int((INTRO - 0.4) * fps) else 0); ff.stdin.write(im.tobytes())
+        for i in range(int(TP * fps) + 1):
+            t = min(i / fps, TP); tgt, zt = cam_target(t)
+            cam = cam + (tgt - cam) * 0.15; z = z + (zt - z) * 0.05
+            cam = keep_in_view(cam, z, pose(max(cars, key=lambda c: dist(c, t)), t)[0])
             ff.stdin.write(render(t, cam, z).tobytes())
             if i % 300 == 0: print(f"{t:.0f}s", flush=True)
-        last = render(TEND, cam, z)
+        FREEZE = 3.5                                                     # frozen at the line: real gaps on the road
+        tgt, zt = cam_target(TP, 10)
+        for i in range(int(FREEZE * fps)):
+            u = min(1.0, i / 20); cam = cam + (tgt - cam) * 0.18; z = z + (zt - z) * 0.18
+            ff.stdin.write(render(TP, cam, z, frozen=True).tobytes())
+        last = render(TP, cam, z, frozen=True)
         for i in range(int(4.5 * fps)):
             im = last.copy(); end_card(im); ff.stdin.write(im.tobytes())
         ff.stdin.close(); ff.wait()
         # chiptune soundtrack (music.py): intro on the line, race, tension in the last sector, finish, result card
         import music, wave
-        total = 3.0 + TEND + 4.5; lead_s3 = 3.0 + float(np.interp(DSEC[2], cars[0]["dgrid"], cars[0]["Tgrid"]))
-        song = music.song(total + 1, [(0, "title"), (3.0, "race"), (lead_s3, "tension"), (3.0 + cars[0]["lap"] - 6, "finish"), (3.0 + TEND, "podium")])
+        total = INTRO + TP + FREEZE + 4.5; lead_s3 = INTRO + float(np.interp(DSEC[2], cars[0]["dgrid"], cars[0]["Tgrid"]))
+        song = music.song(total + 1, [(0, "title"), (INTRO, "race"), (lead_s3, "tension"), (INTRO + TP - 6, "finish"), (INTRO + TP, "podium")])
         n = int(total * music.SR); fade = np.ones(n); fade[-int(1.5 * music.SR):] = np.linspace(1, 0, int(1.5 * music.SR))
         mixd = np.clip(song[:n] * fade, -1, 1)
         wav = f"{OUT}/{KEY}_q3_music.wav"
