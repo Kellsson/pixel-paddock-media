@@ -67,7 +67,20 @@ Instead of tracing OSM 1:1, the surroundings are built systematically (`shorts/e
 - Pit entry/exit keep the full 12 m pit-lane width right into the track.
 - Concrete only as purposeful plazas: next to a building or the stadium, ≥ 30 tiles, squared off when nearly a block. No trees on car parks or roads.
 
+## Silverstone (v1, 6 Dec 2026)
+- Master: OSM raceway ways of the GP layout (fit seeded by the corner/straight names, `osm_master.py ... "Hamilton Straight,Abbey,..."`; National/Stowe/karting circuits are separate ways), ICP 2.6 m, scale 1.004, ways ordered along the OpenF1 data line; 5887 m (official 5891 m).
+- Data line: `tools/dataline.py` (lap 2 of VER/NOR/LEC, British GP 2026, session 11326) – local only.
+- `render_style.layout = "circuit"`: tarmac shoulder, tarmac run-off whose width follows the curvature (smooth crescents), gravel traps from OSM (`natural=sand`/`surface=sand`), armco line round all run-off, no walls at the track edge; kerbs red/white inside only.
+- `render_style.pitlane = "International pit lane"` (OSM also has National/Stowe pit lanes); `minor_roads = true`: venue service roads ≥ 200 m as narrow roads without markings.
+- Tile world extras: woods (forest tiles with canopy texture), fields (farmland stripes / meadow), grandstands (white roofs with seat-row stripes), other circuits on site (club circuit, karting) as plain asphalt.
+
+## Brand look (Marius, 8 Dec 2026)
+- Tile world and track use the Pixel Paddock palette (brand/README): ink `#ece3cf` instead of pure white for lines/edges, paper-dark 1-px outlines round buildings and stands, saturated two-tone grass checker, sector colours for parked cars, sector-purple seat rows on the track side of grandstands, sky-blue water `#38bdf8` with pixel waves, roof units on big roofs, pixel pebbles in gravel.
+- Nerdy but correct: **corner tags** ("T9", neon on paper) at the official corner positions from MultiViewer (`api.multiviewer.app/api/v1/circuits/<key>/<year>`, Silverstone 2, Miami 151), mapped to the master s and stored in `track.json` → `corners`; on the inside of each bend.
+- Silverstone: concrete apron between track and gravel where the gap is narrow; infield thinned (venue roads ≥ 350 m, no short raceway link pieces or alternative layouts hugging the GP track).
+
 ## Status
 | id | type | centre line | landcover | notes |
 |---|---|---|---|---|
+| silverstone | permanent | ✔ (OSM, British GP 2026) | tile world v1 | OSM only; Google screenshots = style reference |
 | miami | temporary | ✔ (Miami 2026) | ✔ objects from NAIP | imagery: USDA NAIP (public domain, credit "USDA NAIP") |

@@ -21,10 +21,10 @@ BAYER = (np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
 
 COL = dict(
     grass_a=(70, 150, 56), grass_b=(60, 136, 50), grass_c=(52, 120, 44),
-    asphalt=(58, 58, 64), asphalt2=(50, 50, 56), line=(236, 236, 228),
-    kerb_r=(226, 40, 40), kerb_w=(240, 240, 236), gravel=(218, 196, 140), gravel2=(196, 172, 118),
+    asphalt=(44, 44, 56), asphalt2=(40, 40, 52), line=(236, 227, 207),
+    kerb_r=(232, 35, 63), kerb_w=(236, 227, 207), gravel=(226, 190, 116), gravel2=(212, 176, 104),
     barrier=(34, 34, 38), barrier_r=(220, 40, 40), wall=(186, 186, 190),
-    water=(48, 120, 200), water2=(64, 140, 216), water3=(110, 180, 236), sand=(226, 210, 160),
+    water=(56, 189, 248), water2=(34, 150, 214), water3=(110, 180, 236), sand=(226, 210, 160),
     tree=(36, 104, 46), tree2=(52, 132, 58), tree3=(86, 168, 72), shadow=(24, 52, 24),
     roof=(150, 152, 160), roof2=(120, 122, 130), roof3=(184, 186, 194), pitlane=(70, 70, 78),
     seat=(90, 92, 104), seat2=(70, 72, 84), path=(206, 196, 168),
@@ -189,7 +189,39 @@ class World:
         A[trk] = np.where((bay[trk] > 0.18)[:, None], COL["asphalt"], COL["asphalt2"])
         edge = (D > self.half - 0.5) & (D <= self.half)
         A[edge] = self.style.get("limit_line", COL["line"])
-        if self.obj is not None:                      # real-object venue: asphalt verge, wall, painted run-off
+        if self.obj is not None and self.style.get("layout") == "circuit":
+            # permanent circuit (Silverstone style): tarmac shoulder, wide tarmac run-off outside bends, gravel traps from OSM,
+            # grass in between, armco/tyre line at the outer edge of all run-off; no walls at the track edge
+            sh_ = (D > self.half) & (D <= self.half + 1.5)
+            # run-off width follows the curvature smoothly along the lap (crescents, no blocky ends)
+            k_ = np.abs(self.curv); wprof = ndi.gaussian_filter1d(np.clip((k_ - 0.004) * 1400, 0, 20), 18, mode="wrap")
+            wprof[wprof < 3] = 0
+            ro = outer_turn & (D > self.half) & (D <= self.half + wprof[S])
+            ro = ndi.binary_opening(ndi.binary_closing(ro, iterations=PPM), iterations=PPM) & (D > self.half)   # clean edges
+            grav = np.zeros_like(D, bool)
+            for g in self.obj.get("gravel", []):
+                m_ = self.mask_poly(g["poly"])
+                if (m_ & (D < self.half + 40)).any(): grav |= m_
+            grav &= (D > self.half + 1.5) & (D <= self.half + 60)
+            grav = ndi.binary_opening(grav, iterations=int(1.5 * PPM))
+            ro &= ~grav
+            # concrete apron between track and gravel where the gap is narrow (as at Silverstone)
+            near_g = ndi.binary_dilation(grav, iterations=int(16 * PPM))
+            apron = near_g & (D > self.half) & ~grav & ~ro
+            apron &= ndi.binary_closing(grav | (D <= self.half), structure=np.ones((int(10 * PPM), int(10 * PPM)), bool))
+            apron = ndi.binary_opening(apron, iterations=PPM)
+            A[ro | sh_] = np.where((bay[ro | sh_] > 0.25)[:, None], self.style.get("runoff", (72, 72, 80)), self.style.get("runoff2", (78, 78, 86)))
+            A[apron] = self.style.get("concrete", (188, 184, 176))
+            A[apron & (((xx % (4 * PPM)) == 0) | ((yy % (4 * PPM)) == 0))] = self.style.get("concrete_j", (170, 166, 158))
+            A[grav] = np.where((bay[grav] > 0.5)[:, None], self.style.get("gravel", (204, 178, 128)), self.style.get("gravel2", (192, 166, 118)))
+            A[grav & (((xx * 7 + yy * 13) % 23) == 0)] = self.style.get("gravel_dot", (176, 140, 80))     # pixel pebbles
+            zone_extra = apron
+            zone = ndi.binary_closing(ro | grav | sh_ | zone_extra, iterations=2 * PPM)
+            dz = ndi.distance_transform_edt(~zone) / PPM
+            arm = (dz > 0.8) & (dz <= 1.4) & (D < self.half + 70)
+            A[arm] = self.style.get("barrier", (196, 196, 200))
+            self.runoff_zone = zone
+        elif self.obj is not None:                      # real-object venue: asphalt verge, wall, painted run-off
             verge = (D > self.half) & (D <= self.half + 2.6)
             A[verge] = self.style.get("verge", (176, 176, 172))
             # painted run-off: the real cyan areas from the imagery (now aligned with the track), outside the track only
@@ -444,7 +476,9 @@ class World:
         Main part: 12 m (fast lane + working lane with boxes) right behind the track wall, which is the pit wall.
         Entry/exit: one 7 m lane from the track edge, white line on the track side, a wall nose where it leaves the track."""
         self.pit_mask = np.zeros((self.h, self.w), bool)
+        want = self.style.get("pitlane")
         for pl in self.obj.get("pitlane", []):
+            if want and pl.get("name") != want: continue
             from scipy.spatial import cKDTree
             P = np.array(pl["line"], float); seg = np.hypot(*np.diff(P, axis=0).T); cum = np.concatenate([[0], np.cumsum(seg)])
             s_ = np.arange(0, cum[-1], 1.0); P = np.stack([np.interp(s_, cum, P[:, k]) for k in (0, 1)], 1)
@@ -608,7 +642,9 @@ class World:
         for car in self.parked:                                      # parked cars, nose into the bay
             x_, y_ = int(car[0]), int(car[1])
             if 8 <= y_ < self.h - 8 and 8 <= x_ < self.w - 8 and self.D[y_, x_] > self.half + 8 and not self.pit_mask[y_, x_] \
-                    and tuple(self.A[y_, x_]) in ((100, 100, 108), (214, 214, 206)): self.parked_car(*car)
+                    and tuple(self.A[y_, x_]) in ((100, 100, 108), (214, 214, 206), (64, 64, 78), (236, 227, 207)): self.parked_car(*car)
+        if self.style.get("corner_tags") and self.style.get("corners"):
+            import tileworld; tileworld.corner_tags(self, A, self.style["corners"])
 
     def parked_car(self, x, y, vert, col, flip):
         """2 x 4.7 m car from above, axis-aligned pixel sprite: body, windscreen, roof, rear window, shadow"""

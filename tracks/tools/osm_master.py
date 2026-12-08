@@ -1,7 +1,8 @@
 """OSM raceway ways -> master centre line in the OpenF1 world frame.
 1) project lat/lon to local metres, 2) rigid ICP (rotation+translation, optional scale) onto the image-snapped centre line,
 3) keep only ways that follow the circuit (pit lane / alternative layouts dropped), chain into one loop, start at s=0.
-Usage: osm_master.py <file.osm> <snapped_centreline.csv> <out_master.csv> <out_transform.json>"""
+Usage: osm_master.py <file.osm> <snapped_centreline.csv> <out_master.csv> <out_transform.json> ["Name A,Name B" = ways used for the fit]
+The optional name list helps where the OSM has many other raceways (Silverstone: National/Stowe circuits, karting)."""
 import xml.etree.ElementTree as ET, numpy as np, math, json, sys
 from scipy.spatial import cKDTree
 r = ET.parse(sys.argv[1]).getroot()
@@ -9,9 +10,9 @@ nodes = {n.get('id'): (float(n.get('lat')), float(n.get('lon'))) for n in r.iter
 rw = []
 for w in r.iter('way'):
     t = {x.get('k'): x.get('v') for x in w.iter('tag')}
-    if t.get('highway') == 'raceway' and 'pit' not in t.get('name', '').lower() and t.get('service') != 'pit_lane':
-        rw.append((w.get('id'), [x.get('ref') for x in w.iter('nd')]))
-allll = np.array([nodes[n] for _, nd in rw for n in nd]); lat0, lon0 = allll.mean(0); R = 6371008.8
+    if t.get('highway') == 'raceway' and not ('pit' in t.get('name', '').lower() and 'straight' not in t.get('name', '').lower()) and t.get('service') != 'pit_lane' and t.get('raceway') != 'pit_lane':
+        rw.append((w.get('id'), [x.get('ref') for x in w.iter('nd')], t.get('name', '')))
+allll = np.array([nodes[n] for _, nd, _ in rw for n in nd]); lat0, lon0 = allll.mean(0); R = 6371008.8
 def P(ll): ll = np.asarray(ll); return np.stack([np.radians(ll[:, 1] - lon0) * R * math.cos(math.radians(lat0)), np.radians(ll[:, 0] - lat0) * R], 1)
 T = np.loadtxt(sys.argv[2], delimiter=',', skiprows=1)[:, 1:3]; tree = cKDTree(T)
 def dens(seq, step=2.0):
@@ -19,7 +20,8 @@ def dens(seq, step=2.0):
     for a, b in zip(seq[:-1], seq[1:]):
         n = max(1, int(np.hypot(*(b - a)) / step)); out += [a + (b - a) * k / n for k in range(n)]
     return np.array(out + [seq[-1]])
-src = np.vstack([dens(P([nodes[n] for n in nd])) for _, nd in rw])
+FIT = set(sys.argv[5].split(',')) if len(sys.argv) > 5 else None
+src = np.vstack([dens(P([nodes[n] for n in nd])) for _, nd, nm in rw if FIT is None or nm in FIT])
 def icp(q0, iters=60, scale=False):
     q = q0.copy(); M = np.eye(3)
     for it in range(iters):
@@ -43,21 +45,27 @@ print('ICP median distance m', round(float(np.median(tree.query(q)[0])), 2), 'sc
 tf = lambda xy: xy @ M[:2, :2].T + M[:2, 2]
 # keep ways that follow the circuit
 keep = []
-for wid, nd in rw:
+for wid, nd, _ in rw:
     xy = tf(P([nodes[n] for n in nd])); d = tree.query(dens(xy))[0]
     print(wid, len(nd), 'median', round(float(np.median(d)), 1), 'max', round(float(d.max()), 1))
     if np.median(d) < 8 and np.percentile(d, 90) < 15: keep.append(nd)
-chain = list(keep[0]); rest = [list(s) for s in keep[1:]]
-while rest:
-    for i, s in enumerate(rest):
-        if s[0] == chain[-1]: chain += s[1:]; break
-        if s[-1] == chain[-1]: chain += s[::-1][1:]; break
-        if s[-1] == chain[0]: chain = s[:-1] + chain; break
-        if s[0] == chain[0]: chain = s[::-1][:-1] + chain; break
-    else: print('could not chain', len(rest), 'ways'); break
-    rest.pop(i)
-closed = chain[0] == chain[-1]
-if closed: chain = chain[:-1]
+# order the kept ways along the data line (robust where ways meet mid-way or a tiny piece is missing)
+sT = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(T, axis=0).T))]); LT = sT[-1] + np.hypot(*(T[0] - T[-1]))
+parts = []
+for nd in keep:
+    xy = tf(P([nodes[n] for n in nd])); sj = sT[tree.query(xy)[1]]
+    ds = np.diff(np.unwrap(sj / LT * 2 * np.pi)).sum() / (2 * np.pi) * LT
+    if ds < 0: nd = nd[::-1]; sj = sj[::-1]
+    parts.append((sj[0], nd))
+parts.sort(key=lambda x: x[0]); chain = []
+for s0, nd in parts:
+    if chain and nd[0] == chain[-1]: chain += nd[1:]
+    else:
+        if chain:
+            g = np.hypot(*(tf(P([nodes[chain[-1]]])) - tf(P([nodes[nd[0]]])))[0])
+            if g > 3: print('gap of', round(float(g), 1), 'm before way starting at s', round(float(s0)))
+        chain += nd
+closed = True
 V = tf(P([nodes[n] for n in chain]))                         # polygon vertices (straights stay straight)
 # direction: same as T; start: vertex sequence rotated so s=0 sits at T[0]
 dT = tree.query(V)[1]

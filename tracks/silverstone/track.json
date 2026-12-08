@@ -1,0 +1,243 @@
+{
+ "id": "silverstone",
+ "name": "Silverstone Circuit",
+ "country": "United Kingdom",
+ "type": "permanent",
+ "centreline": {
+  "file": "centreline.csv",
+  "source": "OSM raceway ways (GP layout), aligned to the OpenF1 frame by ICP, Chaikin-smoothed",
+  "length_m": 5887
+ },
+ "dataline": {
+  "file": "dataline.csv",
+  "source": "OpenF1 British GP 2026 (session 11326), lap 2 of VER/NOR/LEC averaged - local only"
+ },
+ "half": 7.5,
+ "openf1_sessions": {
+  "race_2026": 11326
+ },
+ "sources": [
+  "\u00a9 OpenStreetMap contributors (ODbL)",
+  "OpenF1 (CC BY-NC-SA, local only)",
+  "Google Maps screenshots: style reference only, not drawn"
+ ],
+ "render_style": {
+  "tiles": true,
+  "layout": "circuit",
+  "pitlane": "International pit lane",
+  "limit_line": [
+   236,
+   227,
+   207
+  ],
+  "kerb_a": [
+   232,
+   35,
+   63
+  ],
+  "kerb_b": [
+   236,
+   227,
+   207
+  ],
+  "runoff": [
+   70,
+   72,
+   88
+  ],
+  "runoff2": [
+   76,
+   78,
+   94
+  ],
+  "gravel": [
+   226,
+   190,
+   116
+  ],
+  "gravel2": [
+   212,
+   176,
+   104
+  ],
+  "barrier": [
+   236,
+   227,
+   207
+  ],
+  "wall": [
+   204,
+   204,
+   204
+  ],
+  "minor_roads": true,
+  "corners": [
+   [
+    1,
+    444
+   ],
+   [
+    2,
+    603
+   ],
+   [
+    3,
+    859
+   ],
+   [
+    4,
+    1038
+   ],
+   [
+    5,
+    1227
+   ],
+   [
+    6,
+    1960
+   ],
+   [
+    7,
+    2183
+   ],
+   [
+    8,
+    2529
+   ],
+   [
+    9,
+    3060
+   ],
+   [
+    10,
+    3616
+   ],
+   [
+    11,
+    3711
+   ],
+   [
+    12,
+    3859
+   ],
+   [
+    13,
+    4007
+   ],
+   [
+    14,
+    4153
+   ],
+   [
+    15,
+    5014
+   ],
+   [
+    16,
+    5472
+   ],
+   [
+    17,
+    5569
+   ],
+   [
+    18,
+    5721
+   ]
+  ],
+  "corner_tags": true,
+  "minor_min_len": 350,
+  "gravel_dot": [
+   180,
+   146,
+   84
+  ],
+  "concrete": [
+   196,
+   190,
+   178
+  ],
+  "concrete_j": [
+   176,
+   170,
+   158
+  ]
+ },
+ "corners": {
+  "source": "MultiViewer circuit info (api.multiviewer.app, circuit 2, 2026), mapped to the master s",
+  "list": [
+   [
+    1,
+    444
+   ],
+   [
+    2,
+    603
+   ],
+   [
+    3,
+    859
+   ],
+   [
+    4,
+    1038
+   ],
+   [
+    5,
+    1227
+   ],
+   [
+    6,
+    1960
+   ],
+   [
+    7,
+    2183
+   ],
+   [
+    8,
+    2529
+   ],
+   [
+    9,
+    3060
+   ],
+   [
+    10,
+    3616
+   ],
+   [
+    11,
+    3711
+   ],
+   [
+    12,
+    3859
+   ],
+   [
+    13,
+    4007
+   ],
+   [
+    14,
+    4153
+   ],
+   [
+    15,
+    5014
+   ],
+   [
+    16,
+    5472
+   ],
+   [
+    17,
+    5569
+   ],
+   [
+    18,
+    5721
+   ]
+  ]
+ }
+}

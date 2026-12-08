@@ -14,11 +14,51 @@ import scipy.ndimage as ndi
 
 T = 9                                   # tile size in art px (3 m at PPM 3)
 MAJOR = ("motorway", "trunk", "primary", "secondary", "tertiary")
-GRASS, CONC, PARK = 0, 1, 2
-C_GRASS, C_GRASS2 = (96, 158, 74), (101, 164, 78)
-C_CONC, C_CONC_J = (192, 188, 178), (178, 174, 164)
-C_ASPH, C_LINE, C_MED, C_KERB = (100, 100, 108), (214, 214, 206), (98, 160, 76), (176, 172, 162)
-C_ROAD, C_ROAD_EDGE = (78, 78, 86), (210, 210, 204)
+GRASS, CONC, PARK, FOREST, FIELD = 0, 1, 2, 3, 4
+# Pixel Paddock brand palette (brand/README): crisp, saturated, ink instead of pure white, paper-dark outlines
+PAPER, INK, NEON = (20, 18, 15), (236, 227, 207), (57, 255, 20)
+SECTOR = dict(purple=(168, 85, 247), green=(57, 255, 20), yellow=(250, 204, 21), blue=(56, 189, 248), pink=(244, 63, 94))
+C_GRASS, C_GRASS2 = (52, 150, 70), (58, 161, 76)
+C_CONC, C_CONC_J = (214, 206, 186), (194, 186, 166)
+C_ASPH, C_LINE, C_MED, C_KERB = (64, 64, 78), INK, (64, 180, 84), (190, 182, 160)
+C_ROAD, C_ROAD_EDGE = (54, 54, 68), INK
+C_WATER, C_WATER2 = (56, 189, 248), (34, 150, 214)
+C_ROOF, C_ROOF_EDGE, C_ROOF_AC = (222, 214, 196), (168, 160, 142), (128, 122, 108)
+GLYPH = {"T": ["111", "010", "010", "010", "010"], "0": ["111", "101", "101", "101", "111"], "1": ["010", "110", "010", "010", "111"],
+         "2": ["111", "001", "111", "100", "111"], "3": ["111", "001", "111", "001", "111"], "4": ["101", "101", "111", "001", "001"],
+         "5": ["111", "100", "111", "001", "111"], "6": ["111", "100", "111", "101", "111"], "7": ["111", "001", "010", "010", "010"],
+         "8": ["111", "101", "111", "101", "111"], "9": ["111", "101", "111", "001", "111"]}
+
+
+def outline(A, m, col=PAPER):
+    """1-px pixel-art outline round a mask (only where nothing else claims the pixel)"""
+    A[ndi.binary_dilation(m) & ~m] = col
+
+
+def corner_tags(w, A, corners):
+    """nerdy corner-number signs (official numbering, MultiViewer): paper box, neon border, neon 'T9' in a 3x5 pixel font,
+    on the inside of the bend"""
+    Tn = np.gradient(w.C, axis=0); Tn /= np.linalg.norm(Tn, axis=1)[:, None]; Nn = np.stack([-Tn[:, 1], Tn[:, 0]], 1)
+    for n, s_ in corners:
+        i = int(s_) % len(w.C)
+        k = float(np.sum(w.curv[max(0, i - 15):i + 15])) if hasattr(w, "curv") else 1.0
+        side = 1.0 if k > 0 else -1.0                              # positive curvature = left bend: inside is +normal
+        p = w.C[i] + Nn[i] * side * (w.half + 10)
+        q = np.round(w.to_art(p)).astype(int)
+        txt = "T" + str(n); sc = 2
+        tw_ = len(txt) * 4 * sc - sc; th_ = 5 * sc
+        bw, bh = tw_ + 8, th_ + 8; x0, y0 = q[0] - bw // 2, q[1] - bh // 2
+        if x0 < 1 or y0 < 1 or x0 + bw >= w.w - 1 or y0 + bh >= w.h - 1: continue
+        A[y0 + 2:y0 + bh + 2, x0 + 2:x0 + bw + 2] = (np.asarray(A[y0 + 2:y0 + bh + 2, x0 + 2:x0 + bw + 2], float) * 0.55).astype(np.uint8)
+        A[y0:y0 + bh, x0:x0 + bw] = PAPER
+        A[y0, x0:x0 + bw] = NEON; A[y0 + bh - 1, x0:x0 + bw] = NEON; A[y0:y0 + bh, x0] = NEON; A[y0:y0 + bh, x0 + bw - 1] = NEON
+        cx = x0 + 4
+        for ch in txt:
+            g = GLYPH[ch]
+            for r_, row in enumerate(g):
+                for c_, b in enumerate(row):
+                    if b == "1": A[y0 + 4 + r_ * sc:y0 + 4 + (r_ + 1) * sc, cx + c_ * sc:cx + (c_ + 1) * sc] = NEON
+            cx += 4 * sc
 
 
 def chains(roads):
@@ -78,6 +118,11 @@ def curated_roads(w):
             if ek & {key(s["line"][0]), key(s["line"][-1])}:
                 got.add(id(s)); front.append(s)
     out = keep[:]
+    if w.style.get("minor_roads"):                          # venue roads (service/unclassified): only long, continuous ones
+        minor = [r for r in O["roads"] if r["cls"] in ("unclassified", "residential", "service") and r["layer"] < 1]
+        for line, meta in chains(minor):
+            if np.hypot(*np.diff(line, axis=0).T).sum() >= w.style.get("minor_min_len", 200):
+                for m in meta: out.append(dict(m, width=min(m["width"], 6.0), cls="minor", oneway=True, lanes=1))
     for r in links:                                          # link roads at most 4 lanes (toll plazas would be 30 m wide)
         if id(r) not in got: continue
         if r["width"] > 15: r = dict(r, width=15.0, lanes=min(r["lanes"], 4))
@@ -195,6 +240,14 @@ def draw_roads(w, A, pieces, bridge=False):
     return allm
 
 
+def crop(m, pad=14):
+    """keep only the bounding box (+pad) of a full-size mask: (slice, sub-mask)"""
+    ys, xs = np.nonzero(m)
+    if not len(ys): return None
+    sl = (slice(max(0, ys.min() - pad), min(m.shape[0], ys.max() + pad + 1)), slice(max(0, xs.min() - pad), min(m.shape[1], xs.max() + pad + 1)))
+    return sl, m[sl].copy()
+
+
 def rect_building(w, b):
     """rectified building outline: rectangle if it is close to one, else a simplified polygon"""
     import cv2
@@ -223,28 +276,55 @@ def draw(w, A, xx, yy):
     for c in O["canals"]:
         if c["width"] >= 5: water |= w.mask_line(c["line"], c["width"])
     pieces = road_pieces(w)
+    wood = np.zeros((H, W), bool); field = np.zeros((H, W), bool); meadow = np.zeros((H, W), bool)
+    for o in O.get("woods", []): wood |= w.mask_poly(o["poly"])
+    for o in O.get("fields", []):
+        if o.get("kind") == "meadow": meadow |= w.mask_poly(o["poly"])
+        else: field |= w.mask_poly(o["poly"])
+    from scipy.spatial import cKDTree
+    tkd_ = cKDTree(w.C); race_m = np.zeros((H, W), bool); races = []
+    for rw in O.get("raceways", []):                         # other circuits on site (karting, club circuits): own asphalt
+        L_ = np.array(rw["line"], float)
+        if len(L_) < 2: continue
+        d_ = tkd_.query(L_)[0]
+        if np.median(d_) < w.half + 6: continue                # shares the GP track
+        ln_ = float(np.hypot(*np.diff(L_, axis=0).T).sum())
+        if not rw.get("closed") and (ln_ < 300 or np.median(d_) < 40): continue   # short link pieces / alternative layouts hugging the GP track
+        wd_ = 6.0 if "kart" in rw.get("sport", "") else 9.0
+        races.append((L_, wd_)); race_m |= w.mask_line(L_, wd_)
+    gst = []; gst_m = np.zeros((H, W), bool)
+    for g in O.get("grandstands", []):
+        m, _a = rect_building(w, g); gst_m |= m; c_ = crop(m)
+        if c_: gst.append(c_)
     road_m = np.zeros((H, W), bool)
     for p in pieces:
         if not p["bridge"]: road_m |= w.mask_line(p["line"], p["width"] + 3)
     bld = []; bld_m = np.zeros((H, W), bool)
     for b in O["buildings"]:
         m, area = rect_building(w, b)
-        if area >= 250: bld.append(m); bld_m |= m
+        if area >= 250:
+            bld_m |= m; c_ = crop(m)
+            if c_: bld.append(c_)
     st_m = w.mask_poly(O["stadium"]["outer"]) if O.get("stadium") else np.zeros((H, W), bool)
     pitch_m = np.zeros((H, W), bool)
     for pt in O["pitches"]: pitch_m |= w.mask_poly(pt["poly"])
 
     # ---- tile classes ----
     cls = np.full((th, tw), GRASS, np.uint8)
+    cls[tiles_of(field | meadow)] = FIELD
+    cls[tiles_of(wood)] = FOREST
     cls[tiles_of(conc)] = CONC
     cls[tiles_of(park, 0.4)] = PARK
     pit_zone = np.zeros((H, W), bool)
-    for pl in O.get("pitlane", []): pit_zone |= w.mask_line(pl["line"], 2 * (w.half + 3.2 + 12 + 14 + 3))
-    blocked = tiles_of(road_m | water | (w.D < w.half + 14) | st_m | pitch_m | pit_zone | bld_m, 0.02)
+    for pl in O.get("pitlane", []):
+        if w.style.get("pitlane") and pl.get("name") != w.style["pitlane"]: continue
+        pit_zone |= w.mask_line(pl["line"], 2 * (w.half + 3.2 + 12 + 14 + 3))
+    blocked = tiles_of(road_m | water | (w.D < w.half + 14) | st_m | pitch_m | pit_zone | bld_m | race_m | gst_m, 0.02)
     near_bld = tiles_of(ndi.binary_dilation(bld_m, iterations=T), 0.02)
     cls[near_bld & (cls == PARK)] = CONC                    # sidewalk round buildings
-    cls[blocked] = GRASS
-    for c_ in (PARK, CONC):                                  # majority clean-up: no single stray tiles
+    cls[blocked & (cls != FOREST) & (cls != FIELD)] = GRASS
+    cls[blocked & (cls == FOREST) & tiles_of(road_m | race_m | (w.D < w.half + 14) | bld_m | gst_m, 0.02)] = GRASS
+    for c_ in (PARK, CONC, FOREST, FIELD):                                  # majority clean-up: no single stray tiles
         m = cls == c_
         m = ndi.binary_opening(m, structure=np.ones((2, 2), bool)); m = ndi.binary_closing(m, structure=np.ones((3, 3), bool)) & ~blocked
         cls[(cls == c_) & ~m] = GRASS; cls[m] = c_
@@ -263,12 +343,23 @@ def draw(w, A, xx, yy):
     # ---- paint tiles ----
     tyy, txx = yy // T, xx // T
     A[:] = np.where((((tyy // 2 + txx // 2) % 2) == 0)[..., None], C_GRASS, C_GRASS2)
+    fm = px_of(cls == FIELD)
+    stripe = ((yy // 3) % 2 == 0)
+    A[fm] = (176, 198, 70); A[fm & stripe] = (160, 184, 60)
+    wm = px_of(cls == FOREST)
+    tex = np.zeros((18, 18), np.uint8)                         # 2x2-tile canopy texture: three round crowns
+    yy_, xx_ = np.mgrid[0:18, 0:18]
+    for cx, cy, r in ((4.5, 4.5, 5.2), (13.5, 7.5, 5.6), (7.5, 14.0, 5.0), (16.5, 16.5, 4.0)):
+        dd = np.hypot(xx_ - cx, yy_ - cy); tex[dd <= r] = 1; tex[(dd <= r * 0.55) & (xx_ < cx) & (yy_ < cy)] = 2
+    T2 = tex[yy % 18, xx % 18]
+    A[wm] = (24, 96, 52); A[wm & (T2 == 1)] = (36, 128, 62); A[wm & (T2 == 2)] = (72, 172, 82)
+    edge_w = wm & ~ndi.binary_erosion(wm, iterations=1); A[edge_w] = (16, 64, 36)
     cm = px_of(cls == CONC); A[cm] = C_CONC
     A[cm & ((xx % T == 0) | (yy % T == 0))] = C_CONC_J
     w.parked, w.palms_at = [], []
     lab, n = ndi.label(cls == PARK)
-    carcols = [(196, 40, 40), (232, 232, 228), (232, 232, 228), (40, 44, 52), (40, 44, 52), (150, 154, 162),
-               (150, 154, 162), (52, 96, 170), (120, 124, 132), (226, 170, 40)]
+    carcols = [SECTOR["pink"], SECTOR["yellow"], SECTOR["blue"], SECTOR["purple"], INK, INK, (40, 40, 52), (40, 40, 52),
+               (150, 150, 162), (150, 150, 162)]
     for i, sl in enumerate(ndi.find_objects(lab), 1):
         reg = lab[sl] == i
         # row direction of this car park: the mapped aisles inside it, else E-W
@@ -349,19 +440,40 @@ def draw(w, A, xx, yy):
 
     # ---- curated objects ----
     for wt in O["water"]:
-        m = w.mask_poly(wt["poly"]); A[m] = (52, 120, 196); A[m & ~ndi.binary_erosion(m, iterations=2)] = (176, 172, 160)
+        m = w.mask_poly(wt["poly"]); A[m] = C_WATER; deep = ndi.binary_erosion(m, iterations=9); A[deep] = C_WATER2
+        A[deep & ((yy % 12) == 0) & (((xx + (yy // 12) * 5) % 16) < 5)] = C_WATER           # little pixel waves
+        A[m & ~ndi.binary_erosion(m, iterations=2)] = INK
     for c in O["canals"]:
-        if c["width"] >= 5: A[w.mask_line(c["line"], c["width"])] = (52, 120, 196)
+        if c["width"] >= 5: A[w.mask_line(c["line"], c["width"])] = C_WATER
     for pt in O["pitches"]:
         m = w.mask_poly(pt["poly"]); e = m & ~ndi.binary_erosion(m, iterations=2)
         if "tennis" in pt["sport"]: A[m] = (60, 118, 168); A[e] = (236, 236, 230)
         else: A[m] = (70, 160, 66); A[m & (((xx + yy) // 15) % 2 == 0)] = (82, 174, 74); A[e] = (236, 236, 230)
+    for L_, wd_ in races:                                     # other circuits: plain asphalt with white edges, no markings
+        m_ = w.mask_line(L_, wd_) & (w.D > w.half + 2)
+        A[m_] = (84, 84, 92); A[m_ & ~ndi.binary_erosion(m_, iterations=1)] = (226, 226, 220)
     draw_roads(w, A, pieces)
     w.bld_mask = np.zeros((H, W), bool)
-    for m in bld:
-        w.bld_mask |= m; o = 9
-        sh = np.zeros_like(m); sh[o:, o:] = m[:-o, :-o]; sel = sh & ~m; A[sel] = (np.asarray(A[sel], float) * 0.55).astype(np.uint8)
-        A[m] = (214, 216, 224); A[m & ~ndi.binary_erosion(m, iterations=2)] = (160, 162, 174)
+    for sl, m in bld:
+        w.bld_mask[sl] |= m; o = 9; Ar = A[sl]
+        sh = np.zeros_like(m); sh[o:, o:] = m[:-o, :-o]; sel = sh & ~m; Ar[sel] = (np.asarray(Ar[sel], float) * 0.55).astype(np.uint8)
+        Ar[m] = C_ROOF; Ar[m & ~ndi.binary_erosion(m, iterations=2)] = C_ROOF_EDGE
+        inner = ndi.binary_erosion(m, iterations=6); yy_l, xx_l = np.mgrid[0:m.shape[0], 0:m.shape[1]]
+        Ar[inner & ((yy_l % 24) < 3) & ((xx_l % 30) < 4)] = C_ROOF_AC                 # roof units
+        outline(Ar, m)
+    for sl, m in gst:                                         # grandstands: white roof with seat-row stripes along the stand
+        o = 12; Ar = A[sl]; sh = np.zeros_like(m); sh[o:, o:] = m[:-o, :-o]; sel = sh & ~m
+        Ar[sel] = (np.asarray(Ar[sel], float) * 0.55).astype(np.uint8)
+        ys_, xs_ = np.nonzero(m)
+        if len(ys_) < 4: continue
+        cov = np.cov(np.stack([xs_, ys_]).astype(float)); ev, evec = np.linalg.eigh(cov); u = evec[:, 1]
+        across = np.round(xs_ * -u[1] + ys_ * u[0]).astype(int)
+        Ar[ys_, xs_] = np.where(((across // 2) % 2 == 0)[:, None], INK, (206, 198, 180))
+        Dl = w.D[sl]; dm = Dl[m].min()
+        Ar[m & (Dl < dm + 2.5)] = SECTOR["purple"]                                  # seat rows facing the track
+        Ar[m & ~ndi.binary_erosion(m, iterations=1)] = C_ROOF_EDGE
+        outline(Ar, m)
+        w.bld_mask[sl] |= m
     for b in O["bleachers"]: w.bleacher(A, b)
     if O.get("stadium"): w.stadium(A, O["stadium"], xx, yy, rng)
     w._tile_pieces = pieces

@@ -2,7 +2,11 @@
  "tracks": [
   {
    "id": "miami",
-   "status": "centreline+landcover"
+   "status": "tile world (v13)"
+  },
+  {
+   "id": "silverstone",
+   "status": "tile world (v1)"
   }
  ]
 }
