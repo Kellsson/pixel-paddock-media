@@ -10,6 +10,10 @@ from duel import *
 import map_recap as M, music
 from PIL import Image, ImageDraw
 from replay import RTrack
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "toolkit"))
+from cars import sprite as car_sprite
+LIB = {"Red Bull Racing": "Red Bull", "Haas F1 Team": "Haas", "Kick Sauber": "Audi"}
+CAR_L, LANES, CLEAR = 5.6, (-1.8, 1.8, -5.4, 5.4), 5.8                 # m; lanes across a 15 m track
 
 
 def rot_about(P, c, a):
@@ -18,7 +22,7 @@ def rot_about(P, c, a):
 
 
 class Gaps:
-    def __init__(self, raw, pole, second, rows):
+    def __init__(self, raw, pole, second, rows, teams):
         """rows = [(pos, code, gap_s, team_colour_hex)] incl. the pole-sitter with gap 0"""
         self.du = Duel(raw, pole, second); A = self.du.cars[0]; du = self.du
         E = du.dist(A, A["lap"]); x, y, h = du.at(E)
@@ -28,30 +32,32 @@ class Gaps:
         for pos, code, g, hexcol in rows:
             d = du.dist(A, A["lap"] - g); px_, py_, hh = du.at(d)
             p = rot_about(np.array([px_, py_]), self.c0, self.a); hh += self.a
-            lat = 0.0                                                      # near-identical gaps: side by side
-            for q in used:
-                if abs(q[0] - d) < 6.5 and abs(q[1] - lat) < 3: lat = -3.6 if q[1] >= 0 else 3.6
+            lat = None                                                     # close gaps: next free lane, like a grid
+            for ln in LANES:
+                if all(abs(q[0] - d) >= CLEAR for q in used if q[1] == ln): lat = ln; break
+            if lat is None:
+                lat = max(LANES, key=lambda ln: min([abs(q[0] - d) for q in used if q[1] == ln] or [99]))
             used.append((d, lat))
             p = p + lat * np.array([-math.sin(hh), math.cos(hh)])
             key = f"QG_{hexcol}"; TEAMS.setdefault(key, livery(hexcol))
-            self.cars.append(dict(pos=pos, code=code, gap=g, m=E - d, p=p, h=hh, team=key,
+            self.cars.append(dict(pos=pos, code=code, gap=g, m=E - d, p=p, h=hh, team=key, lat=lat, lib=LIB.get(teams[code], teams[code]),
                                   col=tuple(int(hexcol[i:i + 2], 16) for i in (0, 2, 4))))
         self.line = self.c0; self.line_h = -math.pi / 2
 
 
-def render(G, name, title, outro, notes_end, step=2.5, tail=4.0):
+def render(G, name, title, outro, notes_end, step=1.6, tail=3.5):
     import replay as RP
     apply_brand(); M.HIRES = []
     globals().update({k: getattr(M, k) for k in ('INK', 'MUT', 'YEL', 'GRN', 'RED', 'EDGE', 'PANEL', 'BG')})
     tr = G.tr; SIZE.update(track_m=G.track_draw, car_m=5.6, fit=tr.fit)
     N = len(G.cars); F_main = int((N * step + tail) * FPS)
-    segs = [dict(frames=110, brand=title, kind="title"), dict(frames=F_main, kind="main"),
-            dict(frames=130, brand=outro, kind="outro", follow=True)]
+    segs = [dict(frames=80, brand=title, kind="title"), dict(frames=F_main, kind="main"),
+            dict(frames=100, brand=outro, kind="outro", follow=True)]
     total = sum(s["frames"] for s in segs)
-    reveal = [int((.4 + i * step) * FPS) for i in range(N)]
-    aud = [dict(frames=110, note=[1, 1, 1]), dict(frames=F_main, call=[(r,) for r in reveal]), dict(frames=130)]
+    reveal = [int((.3 + i * step) * FPS) for i in range(N)]
+    aud = [dict(frames=80, note=[1, 1, 1]), dict(frames=F_main, call=[(r,) for r in reveal]), dict(frames=100)]
     wav = M.make_audio(name, motif=False)(aud, total)
-    song = music.song(total / FPS + 1, [(0, "title"), (110 / FPS, "tension"), ((110 + F_main - tail * FPS) / FPS, "podium"), ((110 + F_main) / FPS, "outro")])
+    song = music.song(total / FPS + 1, [(0, "title"), (80 / FPS, "tension"), ((80 + F_main - tail * FPS) / FPS, "podium"), ((80 + F_main) / FPS, "outro")])
     with wave.open(wav) as w: fx = np.frombuffer(w.readframes(w.getnframes()), np.int16) / 32767
     n = min(len(fx), len(song)); mixd = np.tanh(fx[:n] * .9 + song[:n] * .55)
     with wave.open(wav, "wb") as w:
@@ -78,7 +84,7 @@ def render(G, name, title, outro, notes_end, step=2.5, tail=4.0):
                 continue
             im = Image.new("RGB", (NW, NH), BG)
             k = max([i for i in range(N) if fr >= reveal[i]] or [0])
-            u = ease(min(1, (fr - reveal[k]) / (.9 * FPS))) if k > 0 else 1
+            u = ease(min(1, (fr - reveal[k]) / (.6 * FPS))) if k > 0 else 1
             c0, z0 = cams[max(0, k - 1)]; c1, z1 = cams[k]
             cx, cy = c0 + (c1 - c0) * u; z = z0 * (z1 / z0) ** u
             tf_ = fr - reveal[-1] - int(1.2 * FPS)
@@ -88,15 +94,27 @@ def render(G, name, title, outro, notes_end, step=2.5, tail=4.0):
             fx_, fy_ = project(tr, cam, G.line); hw = track_w(z) / 2       # chequered line
             for q in range(-int(hw), int(hw) + 1):
                 for r_ in (0, 1): d.point((fx_ + q, fy_ - r_), fill=INK if (q + r_) % 2 else BG)
-            px = max(4, car_px(z))
             shown = [c for i, c in enumerate(G.cars) if fr >= reveal[i]]
+            ppm = tr.fit * z                                                   # logical px per metre
+            sprites = []
             for c in shown:
-                sx, sy = project(tr, cam, c["p"]); draw_car(d, sx, sy, c["h"], c["team"], px)
+                sx, sy = project(tr, cam, c["p"]); L = CAR_L * ppm * SC          # car length in full-res px
+                sp = car_sprite(c["lib"], 2026, "top", scale=1)
+                k_ = L / 23.0; sp = sp.resize((max(4, round(sp.size[0] * k_)), max(5, round(sp.size[1] * k_))), Image.NEAREST)
+                ang = -(math.degrees(c["h"]) + 90)
+                if abs(ang) > .5: sp = sp.rotate(ang, expand=True, resample=Image.NEAREST)
+                sprites.append((sp, int(sx * SC - sp.size[0] / 2), int(sy * SC - sp.size[1] / 2)))
             tend = fr - reveal[-1] - int(1.2 * FPS)
-            for c in (shown if tend <= 0 else []):                             # code labels beside the cars
-                sx, sy = project(tr, cam, c["p"]); right = c["p"][0] >= G.line[0] - .5
-                lx = int(sx + px * .35 + 3) if right else int(sx - px * .35 - 3 - tw(c["code"]))
-                ly = int(sy - 2); d.rectangle([lx - 1, ly - 1, lx + tw(c["code"]), ly + 5], fill=BG); tx(d, lx, ly, c["code"], c["col"])
+            if tend <= 0:                                                      # labels outside the track, per side
+                for side in (-1, 1):
+                    cs = sorted([c for c in shown if (c["lat"] >= 0) == (side > 0)], key=lambda c: c["p"][1])
+                    prev = -99
+                    for c in cs:
+                        sx, sy = project(tr, cam, c["p"]); ex, _ = project(tr, cam, G.line + np.array([side * 8.5, 0]))
+                        ly = max(int(sy - 2), prev + 8); prev = ly
+                        lx = int(ex + 2) if side > 0 else int(ex - 2 - tw(c["code"]))
+                        d.line([(sx + side * CAR_L * ppm * .2, sy), (lx if side < 0 else lx - 1, ly + 2)], fill=c["col"]) if False else None
+                        d.rectangle([lx - 1, ly - 1, lx + tw(c["code"]), ly + 5], fill=BG); tx(d, lx, ly, c["code"], c["col"])
             # header
             im = shade(im, (SAFE_X0, 30, SAFE_X1 - 10, 46), .15); d = ImageDraw.Draw(im)
             tx(d, SAFE_X0 + 3, 33, "Q3 GAP ON TRACK", INK); tx(d, SAFE_X0 + 3, 40, G.sub, MUT)
@@ -120,7 +138,9 @@ def render(G, name, title, outro, notes_end, step=2.5, tail=4.0):
                 for i, (t_, col) in enumerate(notes_end):
                     if tend > 20 + i * 20: tx(d, SAFE_X0 + 4, y0 + 5 + i * 9, t_, col)
             if fr in (reveal[0] + 20, reveal[3] + 40, reveal[-1] + 40, s["frames"] - 4): snaps.append(im)
-            p.stdin.write(finish_frame(im).tobytes())
+            big = finish_frame(im)
+            for sp, x_, y_ in sprites: big.paste(sp, (x_, y_), sp)
+            p.stdin.write(big.tobytes())
     p.stdin.close(); p.wait()
     sh = Image.new("RGB", (180 * len(snaps), 320))
     for i, s_ in enumerate(snaps): sh.paste(s_.resize((180, 320), Image.NEAREST), (i * 180, 0))
