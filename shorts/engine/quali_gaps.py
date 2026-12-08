@@ -126,17 +126,21 @@ def render(G, name, title, outro, notes_end, step=1.6, tail=3.5):
                     if tend < i * 3: break
                     yy = ly0 + i * 9; tx(d, lx0, yy, f"P{c['pos']}", MUT); tx(d, lx0 + 16, yy, c["code"], c["col"])
                     mt = "POLE" if c["gap"] == 0 else f"{c['m']:.0f} M"; tx(d, SAFE_X1 - 13 - tw(mt), yy, mt, INK)
-            # info box for the newest car
-            c = G.cars[k]; y0 = 150
-            im = shade(im, (SAFE_X0, y0, SAFE_X1 - 10, y0 + 24), .1); d = ImageDraw.Draw(im)
-            d.rectangle([SAFE_X0, y0, SAFE_X1 - 11, y0 + 23], outline=c["col"] if tend <= 0 else GRN)
+            # info box for the newest car: big metres, small time gap; pops in with each car
+            c = G.cars[k]; y0 = 146; hh = 30
+            im = shade(im, (SAFE_X0, y0, SAFE_X1 - 10, y0 + hh), .1); d = ImageDraw.Draw(im)
+            d.rectangle([SAFE_X0, y0, SAFE_X1 - 11, y0 + hh - 1], outline=c["col"] if tend <= 0 else GRN)
             if tend <= 0:
-                tx(d, SAFE_X0 + 4, y0 + 4, f"P{c['pos']} {c['code']}", c["col"], 2)
-                line2 = f"POLE {G.pole_time}" if c["gap"] == 0 else f"+{c['gap']:.3f} S = {c['m']:.0f} M BACK"
-                tx(d, SAFE_X0 + 4, y0 + 15, line2, INK)
+                age = fr - reveal[k]; pop = age < 5
+                tx(d, SAFE_X0 + 4, y0 + 5, f"P{c['pos']}", MUT, 2); tx(d, SAFE_X0 + 4, y0 + 16, c["code"], c["col"], 2)
+                big = "POLE" if c["gap"] == 0 else f"+{c['m']:.0f} M"
+                small = G.pole_time if c["gap"] == 0 else f"+{c['gap']:.3f} S"
+                bx = SAFE_X1 - 15 - tw(big, 3)
+                if age >= 2: tx(d, bx, y0 + 4, big, YEL if pop else GRN, 3)
+                if age >= 6: tx(d, SAFE_X1 - 15 - tw(small), y0 + 20, small, INK)
             else:
                 for i, (t_, col) in enumerate(notes_end):
-                    if tend > 20 + i * 20: tx(d, SAFE_X0 + 4, y0 + 5 + i * 9, t_, col)
+                    if tend > 20 + i * 20: tx(d, SAFE_X0 + 4, y0 + 8 + i * 9, t_, col)
             if fr in (reveal[0] + 20, reveal[3] + 40, reveal[-1] + 40, s["frames"] - 4): snaps.append(im)
             big = finish_frame(im)
             for sp, x_, y_ in sprites: big.paste(sp, (x_, y_), sp)
