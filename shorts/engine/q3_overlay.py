@@ -32,6 +32,7 @@ W, H = 1080, 1920
 TV.W, TV.H = W, H                                   # portrait frames (Shorts / Reels)
 TEAMMAP = {"Red Bull Racing": "Red Bull", "Haas F1 Team": "Haas"}
 SEC = [(168, 85, 247), (57, 255, 20), (250, 204, 21)]          # brand sector colours S1 S2 S3
+SPEED = 2.0                                                        # video plays the laps at 2x (clock shows real lap time)
 
 # ---------------- world ----------------
 TD = os.path.join(ROOT, "tracks", CFG["track"])
@@ -86,7 +87,7 @@ print("sector lines (m):", [round(x) for x in DSEC], "lap", round(LEN))
 for c in cars:
     tm = lambda dd, c=c: np.interp(dd, c["d"], c["t"])
     def Tof(dd, c=c, tm=tm):
-        dd = np.asarray(dd, float); out = tm(dd).copy()
+        dd = np.asarray(dd, float); out = tm(dd) - tm(0.0)                # before the line: shifted, so t = 0 exactly at d = 0
         for k in range(3):
             a, b = DSEC[k], DSEC[k + 1]; m = (dd >= a) & ((dd < b) if k < 2 else np.ones_like(dd, bool))
             ta, tb = tm(a), tm(b); oa, ob = cs(c, k), cs(c, k + 1)
@@ -120,6 +121,9 @@ def hud(im, t, full=False):
     # title
     panel(im, 40, 40, 1000, 150)
     text(im, 70, 66, "F1 Q3 OVERLAY", 5, B["acc"], shadow=None)
+    if SPEED != 1:                                                     # playback speed badge
+        bw_ = text_w(f"{SPEED:g}X", 4) + 30; im.paste(Image.new("RGB", (bw_, 60), B["acc"]), (1010 - bw_, 62))
+        text(im, 1010 - bw_ // 2, 74, f"{SPEED:g}X", 4, B["paper"], anchor="c", shadow=None)
     text(im, 70, 132, f"{CFG['name']}  -  TOP 10, BEST Q3 LAPS", 3, B["ink"], "silk", shadow=None)
     # sector strip + lap clock of the pole lap (on its own dark band so nothing from the map shows through)
     y0 = 214; pole = cars[0]; tt = min(max(t, 0), pole["lap"])
@@ -194,18 +198,59 @@ def render(t, cam, zoom, frozen=False):
     hud(im, tt, full=frozen)
     return im
 
-INTRO_AREA = (1300, H - 110)                                       # during the intro the cars sit below the card
-def intro_card(im, u):
-    panel(im, 60, 540, 960, 700, edge=B["acc"], alpha=int(245 * u))
-    if u < 1: return
-    text(im, W // 2, 600, "10 CARS.", 9, B["acc"], anchor="c", shadow=None)
-    text(im, W // 2, 720, "1 LAP.", 9, B["ink"], anchor="c", shadow=None)
-    text(im, W // 2, 862, "THE TOP 10 OF Q3", 4, B["ink"], anchor="c", shadow=None)
-    text(im, W // 2, 920, "ON TRACK AT ONCE", 4, B["ink"], anchor="c", shadow=None)
-    w = text_w("REAL TIME", 5) + 60
-    im.paste(Image.new("RGB", (w, 92), B["acc"]), (W // 2 - w // 2, 1010))
-    text(im, W // 2, 1034, "REAL TIME", 5, B["paper"], anchor="c", shadow=None)
-    text(im, W // 2, 1150, "WHO IS QUICKEST WHERE?", 3, B["mute"], "silk", anchor="c", shadow=None)
+def brand_bg():
+    """paper background with the 5x5 speckles of the brand"""
+    rng = np.random.default_rng(3); a = np.zeros((H, W, 3), np.uint8); a[:] = B["paper"]
+    sp = rng.random((H // 5, W // 5)) < 0.18
+    a[np.repeat(np.repeat(sp, 5, 0), 5, 1)[:H, :W]] = B["speck"]
+    return Image.fromarray(a)
+BG = None
+
+def ease_bounce(u):
+    u = min(max(u, 0.0), 1.0)
+    if u < 0.7: return (u / 0.7) ** 2
+    v = (u - 0.7) / 0.3; return 1 - 0.18 * math.sin(v * math.pi)
+
+def title_frame(ts, launch=0.0):
+    """title page: big catchy title, the ten Q3 cars dropping in one by one, idling, then launching off"""
+    global BG
+    if BG is None: BG = brand_bg()
+    im = BG.copy()
+    text(im, W // 2, 150, "F1 Q3", 12, B["acc"], anchor="c")
+    text(im, W // 2, 330, "SILVERSTONE", 7, B["ink"], anchor="c")
+    text(im, W // 2, 430, "2026", 5, B["mute"], anchor="c")
+    w = text_w("WHO'S QUICKEST?", 5) + 70
+    im.paste(Image.new("RGB", (w, 100), B["acc"]), (W // 2 - w // 2, 560))
+    text(im, W // 2, 588, "WHO'S QUICKEST?", 5, B["paper"], anchor="c", shadow=None)
+    k = 8; cols = 5
+    for j, c in enumerate(cars):
+        r, q = divmod(j, cols); cx = 120 + q * 210; cy = 920 + r * 440
+        u = (ts - 0.25 - 0.11 * j) / 0.45
+        if u <= 0: continue
+        drop = (1 - ease_bounce(u)) * 260
+        wob = (round(math.sin(ts * 38 + j * 1.7)) if u >= 1 else 0)            # idling engine: 1-px shake
+        go = launch * launch * 1400                                             # launch: accelerate up and away
+        spr = TV.car_image(c["team"], k)
+        y = int(cy - drop + wob - go)
+        sh = Image.new("RGBA", spr.size, (0, 0, 0, 0)); sh.putalpha(spr.split()[3].point(lambda v: 110 if v else 0))
+        im.paste(sh, (cx - spr.width // 2 + 8, y - spr.height // 2 + 10), sh)
+        im.paste(spr, (cx - spr.width // 2, y - spr.height // 2), spr)
+        if u >= 1 and launch == 0 and int(ts * 6 + j) % 9 == 0:              # little exhaust puff
+            im.paste(Image.new("RGB", (8, 8), B["mute"]), (cx - 4, y + spr.height // 2 + 6))
+        if launch < 0.5:
+            yl = cy + 130
+            im.paste(Image.new("RGB", (150, 8), c["col"]), (cx - 75, yl))
+            text(im, cx, yl + 24, f"P{c['pos']}", 3, B["acc"] if c["pos"] == 1 else B["mute"], anchor="c", shadow=None)
+            text(im, cx, yl + 66, c["code"], 4, B["ink"], anchor="c", shadow=None)
+    text(im, W // 2, 1720, "TOP 10 - BEST Q3 LAPS - ALL AT ONCE", 3, B["mute"], "silk", anchor="c", shadow=None)
+    text(im, W // 2, 1780, f"{SPEED:g}X SPEED", 3, B["acc"], "silk", anchor="c", shadow=None)
+    return im
+
+def pixel_dissolve(a, b, u, blk=40, seed=11):
+    """reveal image b over a in random pixel blocks (0..1)"""
+    rng = np.random.default_rng(seed); order = rng.random((H // blk + 1, W // blk + 1))
+    m = np.repeat(np.repeat(order < u, blk, 0), blk, 1)[:H, :W]
+    A_ = np.array(a); A_[m] = np.array(b)[m]; return Image.fromarray(A_)
 
 def end_card(im):
     panel(im, 90, 520, 900, 900, edge=B["acc"], alpha=245)
@@ -220,7 +265,9 @@ def end_card(im):
 
 if __name__ == "__main__":
     if MODE == "still":
-        cam, z = cam_target(0.0, 10, INTRO_AREA); im = render(0.0, cam, z); intro_card(im, 1); im.save(f"{OUT}/{KEY}_q3_intro.png")
+        title_frame(3.0).save(f"{OUT}/{KEY}_q3_title.png")
+        cam, z = cam_target(0.0); render(0.0, cam, z).save(f"{OUT}/{KEY}_q3_start.png")
+        for c in cars: print(c["code"], "d at t=0:", round(dist(c, 0.0), 2), "m")
         for t in (20.0, 45.0, 70.0):
             cam, z = cam_target(t); cam = keep_in_view(cam, z, pose(max(cars, key=lambda c: dist(c, t)), t)[0])
             render(t, cam, z).save(f"{OUT}/{KEY}_q3_{t:05.1f}.png"); print("still", t)
@@ -229,14 +276,18 @@ if __name__ == "__main__":
         fps = 30; TP = cars[0]["lap"]                               # stop the clock when the pole car reaches the line
         ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps), "-i", "-",
                                "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", f"{OUT}/{KEY}_q3_overlay.mp4"], stdin=subprocess.PIPE)
-        cam, z = cam_target(0.0, 10, INTRO_AREA); z = min(z, 1.8)
-        base = render(0.0, cam, z)
-        INTRO = 3.5
-        for i in range(int(INTRO * fps)):                               # hold on the line: intro card
-            im = base.copy(); intro_card(im, min(1, i / 8) if i < int((INTRO - 0.4) * fps) else 0); ff.stdin.write(im.tobytes())
-        for i in range(int(TP * fps) + 1):
-            t = min(i / fps, TP); tgt, zt = cam_target(t)
-            cam = cam + (tgt - cam) * 0.15; z = z + (zt - z) * 0.05
+        cam, z = cam_target(0.0); z = min(z, 1.8)
+        first = render(0.0, cam, z)
+        TT, TL, TD_ = 3.6, 0.5, 0.5
+        for i in range(int(TT * fps)): ff.stdin.write(title_frame(i / fps).tobytes())
+        for i in range(int(TL * fps)): ff.stdin.write(title_frame(TT, launch=i / (TL * fps)).tobytes())
+        blank = title_frame(TT, launch=1.0)
+        for i in range(int(TD_ * fps)): ff.stdin.write(pixel_dissolve(blank, first, (i + 1) / (TD_ * fps)).tobytes())
+        INTRO = TT + TL + TD_
+        nfr = int(TP / SPEED * fps) + 1
+        for i in range(nfr):
+            t = min(i / fps * SPEED, TP); tgt, zt = cam_target(t)
+            cam = cam + (tgt - cam) * 0.25; z = z + (zt - z) * 0.08
             cam = keep_in_view(cam, z, pose(max(cars, key=lambda c: dist(c, t)), t)[0])
             ff.stdin.write(render(t, cam, z).tobytes())
             if i % 300 == 0: print(f"{t:.0f}s", flush=True)
@@ -251,8 +302,8 @@ if __name__ == "__main__":
         ff.stdin.close(); ff.wait()
         # chiptune soundtrack (music.py): intro on the line, race, tension in the last sector, finish, result card
         import music, wave
-        total = INTRO + TP + FREEZE + 4.5; lead_s3 = INTRO + float(np.interp(DSEC[2], cars[0]["dgrid"], cars[0]["Tgrid"]))
-        song = music.song(total + 1, [(0, "title"), (INTRO, "race"), (lead_s3, "tension"), (INTRO + TP - 6, "finish"), (INTRO + TP, "podium")])
+        total = INTRO + TP / SPEED + FREEZE + 4.5; lead_s3 = INTRO + float(np.interp(DSEC[2], cars[0]["dgrid"], cars[0]["Tgrid"])) / SPEED
+        song = music.song(total + 1, [(0, "title"), (INTRO, "race"), (lead_s3, "tension"), (INTRO + TP / SPEED - 4, "finish"), (INTRO + TP / SPEED, "podium")])
         n = int(total * music.SR); fade = np.ones(n); fade[-int(1.5 * music.SR):] = np.linspace(1, 0, int(1.5 * music.SR))
         mixd = np.clip(song[:n] * fade, -1, 1)
         wav = f"{OUT}/{KEY}_q3_music.wav"
