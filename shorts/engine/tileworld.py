@@ -390,8 +390,13 @@ def draw(w, A, xx, yy):
     mead = px_of(cls == FIELD) & np.repeat(np.repeat(tiles_of(meadow), T, 0), T, 1)[:H, :W]
     texture(A, fm, "meadow", xx, yy)          # kit field-furrows is near-black (reads as asphalt) -> fields use the meadow texture
     wm = px_of(cls == FOREST)
-    texture(A, wm, "forest-canopy", xx, yy)
-    edge_w = wm & ~ndi.binary_erosion(wm, iterations=1); A[edge_w] = PAPER
+    # woods: no canopy texture, only single kit tree crowns, dense and overlapping (Marius 9 Dec); grass underneath
+    w.forest_trees = []
+    rng_f = np.random.default_rng(17)
+    for gy in range(0, H, 26):
+        for gx in range(0, W, 26):
+            x_, y_ = gx + int(rng_f.integers(-9, 10)) + (13 if (gy // 26) % 2 else 0), gy + int(rng_f.integers(-9, 10))
+            if 0 <= x_ < W and 0 <= y_ < H and wm[y_, x_]: w.forest_trees.append((x_, y_))
     # a few grass tufts (brand kit) scattered on open grass, deterministic
     gt = cls == GRASS; rng_t = np.random.default_rng(21)
     for gy in range(24, H - 24, 44):

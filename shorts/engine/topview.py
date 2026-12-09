@@ -637,7 +637,9 @@ class World:
         if self.style.get("tiles"):                                   # brand kit sprites (tree crown / palm, per venue)
             import tileworld
             spr = self.style.get("tree_sprite", "tree-crown")
-            for x, y, r in sorted(pts, key=lambda p: p[1]): tileworld.stamp(A, spr, x, y)
+            items = [(x, y, spr) for x, y, r in pts]
+            items += [(x, y, "tree-crown") for x, y in getattr(self, "forest_trees", []) if ok(x, y)]   # woods = many single crowns
+            for x, y, sp in sorted(items, key=lambda p: p[1]): tileworld.stamp(A, sp, x, y)
         else:
             for x, y, r in pts: self.blob(x + r * .5, y + r * .5, r, COL["shadow"])
             for x, y, r in pts: self.blob(x, y, r, COL["tree"], COL["tree2"], COL["tree3"])
