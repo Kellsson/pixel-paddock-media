@@ -313,7 +313,8 @@ if __name__ == "__main__":
     want = sys.argv[1:] or ["all"]
     for k, f in SCENES.items():
         if "all" in want or k[:2] in want: f().save(f"{OUT}/{k}.png"); print("saved", k)
-    ims = [Image.open(f"{OUT}/{k}.png").resize((640, 360), Image.LANCZOS) for k in SCENES if os.path.exists(f"{OUT}/{k}.png")]
+    ORDER = ["03_silverstone_start", "01_title", "09_season_points", "02_lap1_places", "04_if_lap_n", "05_results", "06_teammates", "07_laps_led"]  # video order; 08 superseded by 09 frozen
+    ims = [Image.open(f"{OUT}/{k}.png").resize((640, 360), Image.LANCZOS) for k in ORDER if os.path.exists(f"{OUT}/{k}.png")]
     sheet = Image.new("RGB", (1280, 360 * ((len(ims) + 1) // 2)), B["paper"])
     for i, a in enumerate(ims): sheet.paste(a, ((i % 2) * 640, (i // 2) * 360))
     sheet.save(f"{OUT}/sheet.png")
