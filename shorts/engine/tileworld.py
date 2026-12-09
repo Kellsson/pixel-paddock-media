@@ -18,11 +18,11 @@ GRASS, CONC, PARK, FOREST, FIELD = 0, 1, 2, 3, 4
 # Pixel Paddock brand palette (brand/README): crisp, saturated, ink instead of pure white, paper-dark outlines
 PAPER, INK, NEON = (20, 18, 15), (236, 227, 207), (57, 255, 20)
 SECTOR = dict(purple=(168, 85, 247), green=(57, 255, 20), yellow=(250, 204, 21), blue=(56, 189, 248), pink=(244, 63, 94))
-C_GRASS, C_GRASS2 = (52, 150, 70), (58, 161, 76)
+C_GRASS, C_GRASS2 = (40, 176, 28), (47, 191, 33)          # neon-green variants of #39ff14
 C_CONC, C_CONC_J = (214, 206, 186), (194, 186, 166)
-C_ASPH, C_LINE, C_MED, C_KERB = (64, 64, 78), INK, (64, 180, 84), (190, 182, 160)
-C_ROAD, C_ROAD_EDGE = (54, 54, 68), INK
-C_WATER, C_WATER2 = (56, 189, 248), (34, 150, 214)
+C_ASPH, C_LINE, C_MED, C_KERB = (52, 48, 42), INK, NEON, (190, 182, 160)
+C_ROAD, C_ROAD_EDGE = (44, 40, 35), INK
+C_WATER, C_WATER2 = (0, 214, 255), (0, 172, 240)            # neon blue
 C_ROOF, C_ROOF_EDGE, C_ROOF_AC = (222, 214, 196), (168, 160, 142), (128, 122, 108)
 GLYPH = {"T": ["111", "010", "010", "010", "010"], "0": ["111", "101", "101", "101", "111"], "1": ["010", "110", "010", "010", "111"],
          "2": ["111", "001", "111", "100", "111"], "3": ["111", "001", "111", "001", "111"], "4": ["101", "101", "111", "001", "001"],
@@ -365,15 +365,15 @@ def draw(w, A, xx, yy):
     A[:] = np.where((((tyy // 2 + txx // 2) % 2) == 0)[..., None], C_GRASS, C_GRASS2)
     fm = px_of(cls == FIELD)
     stripe = ((yy // 3) % 2 == 0)
-    A[fm] = (176, 198, 70); A[fm & stripe] = (160, 184, 60)
+    A[fm] = (196, 222, 40); A[fm & stripe] = (178, 206, 32)
     wm = px_of(cls == FOREST)
     tex = np.zeros((18, 18), np.uint8)                         # 2x2-tile canopy texture: three round crowns
     yy_, xx_ = np.mgrid[0:18, 0:18]
     for cx, cy, r in ((4.5, 4.5, 5.2), (13.5, 7.5, 5.6), (7.5, 14.0, 5.0), (16.5, 16.5, 4.0)):
         dd = np.hypot(xx_ - cx, yy_ - cy); tex[dd <= r] = 1; tex[(dd <= r * 0.55) & (xx_ < cx) & (yy_ < cy)] = 2
     T2 = tex[yy % 18, xx % 18]
-    A[wm] = (24, 96, 52); A[wm & (T2 == 1)] = (36, 128, 62); A[wm & (T2 == 2)] = (72, 172, 82)
-    edge_w = wm & ~ndi.binary_erosion(wm, iterations=1); A[edge_w] = (16, 64, 36)
+    A[wm] = (14, 112, 22); A[wm & (T2 == 1)] = (26, 146, 28); A[wm & (T2 == 2)] = (57, 214, 30)
+    edge_w = wm & ~ndi.binary_erosion(wm, iterations=1); A[edge_w] = (10, 74, 16)
     cm = px_of(cls == CONC); A[cm] = C_CONC
     A[cm & ((xx % T == 0) | (yy % T == 0))] = C_CONC_J
     w.parked, w.palms_at = [], []
@@ -461,7 +461,7 @@ def draw(w, A, xx, yy):
     # ---- curated objects ----
     for wt in O["water"]:
         m = w.mask_poly(wt["poly"]); A[m] = C_WATER; deep = ndi.binary_erosion(m, iterations=9); A[deep] = C_WATER2
-        A[deep & ((yy % 12) == 0) & (((xx + (yy // 12) * 5) % 16) < 5)] = C_WATER           # little pixel waves
+        A[deep & ((yy % 12) == 0) & (((xx + (yy // 12) * 5) % 16) < 5)] = (140, 236, 255)    # little pixel waves
         A[m & ~ndi.binary_erosion(m, iterations=2)] = INK
     for c in O["canals"]:
         if c["width"] >= 5: A[w.mask_line(c["line"], c["width"])] = C_WATER

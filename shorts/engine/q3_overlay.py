@@ -174,7 +174,7 @@ def cam_target(t, group=5, area=FREE):
     ps = np.array([pose(c, tt)[0] for c in cs])
     lo, hi = ps.min(0), ps.max(0); ctr = (lo + hi) / 2; ext = hi - lo
     fh = area[1] - area[0]
-    zoom = float(np.clip(min((W - 260) / (6.0 * max(ext[0], 1)), (fh - 260) / (6.0 * max(ext[1], 1))), 0.6, 2.2))
+    zoom = float(np.clip(min((W - 260) / (6.0 * max(ext[0], 1)), (fh - 260) / (6.0 * max(ext[1], 1))), 0.6, 3.5))   # close on the top 5
     dy = ((area[0] + area[1]) / 2 - H / 2) / (6.0 * zoom)
     return ctr + np.array([0.0, dy]), zoom
 

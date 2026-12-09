@@ -21,10 +21,10 @@ BAYER = (np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
 
 COL = dict(
     grass_a=(70, 150, 56), grass_b=(60, 136, 50), grass_c=(52, 120, 44),
-    asphalt=(44, 44, 56), asphalt2=(40, 40, 52), line=(236, 227, 207),
+    asphalt=(36, 33, 29), asphalt2=(33, 30, 26), line=(236, 227, 207),
     kerb_r=(232, 35, 63), kerb_w=(236, 227, 207), gravel=(226, 190, 116), gravel2=(212, 176, 104),
     barrier=(34, 34, 38), barrier_r=(220, 40, 40), wall=(186, 186, 190),
-    water=(56, 189, 248), water2=(34, 150, 214), water3=(110, 180, 236), sand=(226, 210, 160),
+    water=(0, 214, 255), water2=(0, 172, 240), water3=(110, 180, 236), sand=(226, 210, 160),
     tree=(36, 104, 46), tree2=(52, 132, 58), tree3=(86, 168, 72), shadow=(24, 52, 24),
     roof=(150, 152, 160), roof2=(120, 122, 130), roof3=(184, 186, 194), pitlane=(70, 70, 78),
     seat=(90, 92, 104), seat2=(70, 72, 84), path=(206, 196, 168),
@@ -642,7 +642,7 @@ class World:
         for car in self.parked:                                      # parked cars, nose into the bay
             x_, y_ = int(car[0]), int(car[1])
             if 8 <= y_ < self.h - 8 and 8 <= x_ < self.w - 8 and self.D[y_, x_] > self.half + 8 and not self.pit_mask[y_, x_] \
-                    and tuple(self.A[y_, x_]) in ((100, 100, 108), (214, 214, 206), (64, 64, 78), (236, 227, 207)): self.parked_car(*car)
+                    and tuple(self.A[y_, x_]) in ((100, 100, 108), (214, 214, 206), (64, 64, 78), (236, 227, 207), (52, 48, 42)): self.parked_car(*car)
         if self.style.get("brake_boards"):
             import tileworld; tileworld.brake_boards(self, A, self.style["brake_boards"])
         if self.style.get("corner_tags") and self.style.get("corners"):
