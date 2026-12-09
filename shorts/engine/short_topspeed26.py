@@ -25,6 +25,9 @@ SRC = {"car": "CAR TELEMETRY", "st": "SPEED TRAP", "i1": "SPEED TRAP (I1)", "i2"
 COLS = {r["code"]: tuple(int((r["col"] or "CCCCCC")[k:k + 2], 16) for k in (0, 2, 4)) for r in rows}
 order = list(reversed(rows))                       # countdown: slowest of the top 10 first
 STEP = 2.6
+NAME = {"ANT": ("KIMI", "ANTONELLI"), "HAD": ("ISACK", "HADJAR"), "GAS": ("PIERRE", "GASLY"), "LAW": ("LIAM", "LAWSON"),
+        "HIR": ("RYO", "HIRAKAWA"), "BOR": ("GABRIEL", "BORTOLETO"), "OCO": ("ESTEBAN", "OCON"), "HUL": ("NICO", "HULKENBERG"),
+        "LIN": ("ARVID", "LINDBLAD"), "BEA": ("OLIVER", "BEARMAN"), "LEC": ("CHARLES", "LECLERC")}   # Jolpica 2026 driver list
 
 def s_title(fr, f, F):
     t = f / FPS
@@ -54,25 +57,49 @@ def s_rank(r):
         w = int((x1 - x0 - 2) * (v - 300) / 65); fr.d.rectangle([x0 + 1, yb + 1, x0 + 1 + max(0, w), yb + 3], fill=col)
         fr.d.rectangle([x0 + 1, yb + 1, x0 + 1 + max(0, w), yb + 4], fill=col)
         if t > .5:
-            fr.text(W // 2, 1190, r["code"], 10, col, anchor="c", chars=(t - .5) * 12)
-            fr.text(W // 2, 1282, r["team"].upper().replace(" F1 TEAM", ""), 5, MUTE, anchor="c")
+            fn_, ln_ = NAME[r["code"]]
+            fr.text(W // 2, 1150, fn_, 5, INK, anchor="c", chars=(t - .5) * 20)
+            fr.text(W // 2, 1222, ln_, 8, col, anchor="c", chars=(t - .5) * 20)
+            fr.text(W // 2, 1300, r["team"].upper().replace(" F1 TEAM", ""), 4, MUTE, anchor="c")
         if t > .9:
-            fl = flag(FLAG.get(r["loc"], "us"), 16, 12); fr.g.paste(fl, (16, 172))
-            fr.text(36 * S, 173 * S, f"{r['loc'].upper()} · {r['sess'].upper()}", 5, INK, chars=(t - .9) * 30)
-            fr.text(36 * S, 179 * S, SRC[r["src"]], 4, MUTE, "silk")
+            fl = flag(FLAG.get(r["loc"], "us"), 16, 12); fr.g.paste(fl, (16, 173))
+            fr.text(36 * S, 174 * S, f"{r['loc'].upper()} · {r['sess'].upper()}", 5, INK, chars=(t - .9) * 30)
+            fr.text(36 * S, 180 * S, SRC[r["src"]], 4, MUTE, "silk")
     return fn
 
 def s_board(fr, f, F):
+    """Bar chart 340-365 km/h: solid = car telemetry, striped = speed trap."""
     t = f / FPS
-    fr.text(W // 2, 280, "TOP 10 · F1 2026", 7, ACC, anchor="c")
+    fr.text(W // 2, 262, "TOP 10 · F1 2026", 7, ACC, anchor="c")
+    fr.text(W // 2, 335, "FASTEST SPEED PER DRIVER", 4, MUTE, "silk", "c")
+    LO, HI = 340, 365; bx0, bx1 = 47, 95                       # logical px
+    X = lambda v: bx0 + (bx1 - bx0) * (v - LO) / (HI - LO)
+    y0, dy = 49, 10                                              # logical rows
+    yax = y0 + len(rows) * dy + 1
+    for v in range(LO, HI + 1, 5):                              # grid + axis labels
+        x = int(X(v))
+        for yy in range(y0 - 2, yax, 2): fr.d.point((x, yy), fill=RULE)
+        if v % 10 == 0: fr.text(x * S, (yax + 2) * S, str(v), 3, DIM, "silk", "c")
+    fr.d.line([bx0, yax, bx1, yax], fill=RULE)
     for i, r in enumerate(rows):
-        if t < .2 + i * .15: continue
-        y = 400 + i * 92; col = COLS[r["code"]]
-        rk = ("=" if r["tie"] else "") + str(r["rank"])
-        fr.text(100, y, rk, 6, MUTE); fr.text(250, y, r["code"], 6, col)
-        fr.g.paste(flag(FLAG.get(r["loc"], "us"), 12, 9), (62, y // S))
-        fr.text(800, y, f"{r['v']}", 6, INK, anchor="r"); fr.text(920, y + 8, "KM/H", 3, DIM, "silk", "r")
-    if t > 3: fr.text(W // 2, 1420, "ALL SESSIONS · CAR TELEMETRY + SPEED TRAPS", 3, DIM, "silk", "c")
+        k = ease(min(1, max(0, t - .2 - i * .12) / .7))
+        if k <= 0: continue
+        y = y0 + i * dy; col = COLS[r["code"]]
+        dark = tuple(c // 2 for c in col)
+        fr.text(44 * S, y * S + 6, NAME[r["code"]][1], 4, col, "ps2p", "r")
+        x1 = int(bx0 + (X(r["v"]) - bx0) * k)
+        fr.d.rectangle([bx0, y, x1, y + 6], fill=col)
+        if r["src"] != "car":                                    # speed trap = striped bar
+            for xx in range(bx0 + 1, x1, 3): fr.d.line([xx, y + 1, xx, y + 5], fill=dark)
+        if k >= 1: fr.text((x1 + 2) * S, y * S + 6, str(r["v"]), 4, INK)
+    if t > 2.2:                                                  # legend
+        ly = yax + 9
+        fr.d.rectangle([14, ly, 22, ly + 4], fill=MUTE)
+        fr.text(25 * S, ly * S, "CAR TELEMETRY", 3, MUTE, "silk")
+        fr.d.rectangle([70, ly, 78, ly + 4], fill=MUTE)
+        for xx in range(71, 78, 3): fr.d.line([xx, ly + 1, xx, ly + 3], fill=DIM)
+        fr.text(81 * S, ly * S, "SPEED TRAP", 3, MUTE, "silk")
+    if t > 3: fr.text(W // 2, (yax + 19) * S, "ALL 2026 SESSIONS · KM/H", 3, DIM, "silk", "c")
 
 def s_follow(fr, f, F):
     t = f / FPS; im = car("Mercedes", 18); fr.sprite(im, W // 2 - im.size[0] // 2, 300)
@@ -83,11 +110,11 @@ def s_follow(fr, f, F):
 
 SC = [dict(frames=int(3.4 * FPS), fn=s_title, mood="title")]
 SC += [dict(frames=int(STEP * FPS) + (24 if r["rank"] == 1 else 0), fn=s_rank(r), mood="race" if r["rank"] > 3 else "finish") for r in order]
-SC += [dict(frames=int(5.5 * FPS), fn=s_board, mood="podium"), dict(frames=int(3.6 * FPS), fn=s_follow, mood="outro")]
+SC += [dict(frames=int(6.5 * FPS), fn=s_board, mood="podium"), dict(frames=int(3.6 * FPS), fn=s_follow, mood="outro")]
 st = [0]
 for s in SC: st.append(st[-1] + s["frames"] / FPS)
 BT = [(st[0] + .3, "pop"), (st[0] + 1.0, "pop")]
 for i in range(len(order)): BT += [(st[1 + i] + .05, "tick"), (st[1 + i] + 1.15, "big" if order[i]["rank"] == 1 else "pop")]
-BT += [(st[-3] + .2 + i * .15, "tick") for i in range(len(rows))]
+BT += [(st[-3] + .9 + i * .12, "tick") for i in range(len(rows))]
 if __name__ == "__main__":
     render(SC, "topspeed_2026", f"{HERE}/../speeds/2026", BT)
