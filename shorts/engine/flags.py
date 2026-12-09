@@ -75,3 +75,50 @@ if __name__ == "__main__":
     names = list(DESIGNS); sheet = Image.new("RGB", (len(names) * 60, 60), (20, 18, 15))
     for i, n in enumerate(names): f = flag(n, 4); sheet.paste(f, (i * 60 + 2, 14), f)
     sheet.save("/tmp/flags.png"); print(len(names))
+
+
+# ---- large flags as a world background (track maps): stripes from the 12x8 design, plus a pixel emblem where the flag has one ----
+WORLD = {"Mexico": lambda: _v(G, Wh, R)}                 # the small design's emblem dot is replaced by the big emblem below
+EMBLEM_PAL = {"B": (128, 84, 40), "b": (88, 56, 28), "Y": (230, 180, 40), "G": (46, 132, 64), "g": (30, 100, 48), "W": (60, 130, 200)}
+EMBLEM = {"Mexico": [                                     # eagle on a cactus, lake and wreath (simplified)
+    "........................",
+    "..........bb............",
+    "...BB....bBBb......BB...",
+    "..BBBB..YbBBb.....BBBB..",
+    "..BBBBB..bBBB....BBBBB..",
+    "...BBBBB.BBBBB..BBBBB...",
+    "....BBBBBBBBBBBBBBBB....",
+    ".....BBBBBBBBBBBBBB.....",
+    "......bBBBBBBBBBBb......",
+    ".......bBBBBBBBBb.......",
+    "........bBBBBBBb........",
+    ".........bBbbBb.........",
+    ".........Y.GG.Y.........",
+    "..........GGGG..........",
+    ".......GG.GGGG.GG.......",
+    ".......GGGGGGGGGG.......",
+    "..........GGGG..........",
+    "..g......bbbbbb......g..",
+    "...g...WWWWWWWWWW...g...",
+    "....gg............gg....",
+    "......gggg....gggg......",
+    "........................"]}
+
+def mute(c, k=0.5, dark=0.78):
+    c = np.asarray(c, float); lum = c @ np.array([0.3, 0.59, 0.11])
+    return np.clip((c * (1 - k) + lum[..., None] * k) * dark, 0, 255)
+
+def world_flag(country, nx, ny, k=0.5, dark=0.78, centre=None, scale=1):
+    """flag on a grid of nx x ny cells (RGB float, muted). Stripes stretch to the whole grid; the emblem keeps square cells, centred."""
+    base = (WORLD.get(country) or DESIGNS.get(country, lambda: _h((90, 84, 72))))()
+    yi = np.minimum((np.arange(ny) * 8 / ny).astype(int), 7); xi = np.minimum((np.arange(nx) * 12 / nx).astype(int), 11)
+    g = base[yi][:, xi].astype(float)
+    em = EMBLEM.get(country)
+    if em:
+        em = [''.join(ch * scale for ch in row) for row in em for _ in range(scale)]
+        eh, ew = len(em), len(em[0]); cy, cx = centre if centre else (ny // 2, nx // 2); oy, ox = cy - eh // 2, cx - ew // 2
+        for r, row in enumerate(em):
+            for c, ch in enumerate(row):
+                if ch in EMBLEM_PAL and 0 <= oy + r < ny and 0 <= ox + c < nx: g[oy + r, ox + c] = EMBLEM_PAL[ch]
+    out = mute(g, k, dark)
+    return out

@@ -189,6 +189,7 @@ def road_pieces(w):
     (enters on one side, leaves on the other). Roads that only run alongside the track stay ground."""
     from scipy.spatial import cKDTree
     roads = curated_roads(w)
+    if not roads: return []
     op, ol = [], []
     for r in roads:
         P = np.array(r["line"], float); seg = np.hypot(*np.diff(P, axis=0).T); cum = np.concatenate([[0], np.cumsum(seg)])
@@ -311,7 +312,24 @@ def rect_building(w, b):
     return m.astype(bool), pa / 9.0
 
 
+FLAG_CELL = 36                                                   # 12 m flag pixels
+
+
+def minimal_objects(O):
+    """bg_minimal: keep only what tells the story - track, pit lane, stands and big buildings (stadiums, paddock), water"""
+    def area(p):
+        P = np.array(p, float); return 0.5 * abs(np.dot(P[:, 0], np.roll(P[:, 1], 1)) - np.dot(P[:, 1], np.roll(P[:, 0], 1)))
+    K = dict(O)
+    bb = [p for p in O["pitches"] if "baseball" in p.get("sport", "")]
+    K["pitches"] = sorted(bb, key=lambda p: -area(p["poly"]))[:1]                    # the field inside the stadium
+    for k in ("parking", "naip_lots", "naip_plazas", "woods", "fields", "footways", "aisles", "trees", "tree_rows", "hedges", "roads", "grass", "raceways", "venues"):
+        K[k] = []
+    K["buildings"] = [b for b in O["buildings"] if area(b["poly"]) > 2500 and not (b.get("kind") == "stadium_small" and area(b["poly"]) > 15000)]
+    return K
+
+
 def draw(w, A, xx, yy):
+    if w.style.get("bg_minimal"): w.obj = minimal_objects(w.obj)
     O = w.obj; rng = np.random.default_rng(5)
     H, W = w.h, w.w; th, tw = H // T + 1, W // T + 1
     def tiles_of(m, thr=0.5):
@@ -395,7 +413,7 @@ def draw(w, A, xx, yy):
         if s_ < 24: cls[lab == i] = GRASS
     # ---- city (render_style.city): unmapped land outside every venue / campus / park = dense houses on a street grid ----
     city_streets = []
-    if w.style.get("city"):
+    if w.style.get("city") and not w.style.get("bg_minimal"):
         ven = np.zeros((H, W), bool)
         for v in O.get("venues", []): ven |= w.mask_poly(v["poly"])
         free = ~tiles_of(ven, 0.2) & ~tiles_of(water | st_m | pitch_m | pit_zone | race_m | gst_m | (w.D < w.half + 40) | wood | field | meadow | park, 0.02)
@@ -410,7 +428,23 @@ def draw(w, A, xx, yy):
 
     # ---- paint tiles ----
     tyy, txx = yy // T, xx // T
-    texture(A, np.ones((H, W), bool), "grass-textured", xx, yy)         # brand kit rev 3: textured neon grass
+    if w.style.get("bg_flag"):                                          # experiment (Marius 9 Dec): muted pixel flag of the race country instead of grass
+        import flags as FLG
+        nx_, ny_ = W // FLAG_CELL + 1, H // FLAG_CELL + 1; sc_ = w.style.get("bg_flag_emblem_scale", 1)
+        ctr = None
+        if FLG.EMBLEM.get(w.style["bg_flag"]):                          # emblem where it is clearest of the track, inside the middle third
+            em = FLG.EMBLEM[w.style["bg_flag"]]; eh, ew = len(em) * sc_, len(em[0]) * sc_
+            Dc = w.D[::FLAG_CELL, ::FLAG_CELL]; best = -1e9
+            for cy in range(eh // 2, ny_ - eh // 2):
+                for cx in range(nx_ // 3 + ew // 2, 2 * nx_ // 3 - ew // 2 + 1):
+                    v = Dc[max(0, cy - eh // 2):cy + eh // 2, max(0, cx - ew // 2):cx + ew // 2].min()
+                    sc = (1000 if v > w.half + 12 else v) - np.hypot(cy - ny_ / 2, cx - nx_ / 2)      # clear of the track, then as central as possible
+                    if sc > best: best, ctr = sc, (cy, cx)
+        F = FLG.world_flag(w.style["bg_flag"], nx_, ny_, w.style.get("bg_flag_mute", 0.5), w.style.get("bg_flag_dark", 0.78), ctr, sc_)
+        A[:] = np.repeat(np.repeat(F, FLAG_CELL, 0), FLAG_CELL, 1)[:H, :W].astype(np.uint8)
+        sp = np.random.default_rng(4).random((H // 3 + 1, W // 3 + 1)) < 0.07          # fine speckle like the brand paper (a checker would read as a 'transparent' PNG grid)
+        sp = np.repeat(np.repeat(sp, 3, 0), 3, 1)[:H, :W]; A[sp] = (A[sp] * 0.92).astype(np.uint8)
+    else: texture(A, np.ones((H, W), bool), "grass-textured", xx, yy)         # brand kit rev 3: textured neon grass
     fm = px_of(cls == FIELD)
     mead = px_of(cls == FIELD) & np.repeat(np.repeat(tiles_of(meadow), T, 0), T, 1)[:H, :W]
     texture(A, fm, "meadow", xx, yy)          # kit field-furrows is near-black (reads as asphalt) -> fields use the meadow texture
@@ -427,7 +461,7 @@ def draw(w, A, xx, yy):
     for gy in range(24, H - 24, 44):
         for gx in range(24, W - 24, 44):
             x_, y_ = gx + int(rng_t.integers(-14, 15)), gy + int(rng_t.integers(-14, 15))
-            if rng_t.random() < 0.35 and gt[y_ // T, x_ // T] and w.D[y_, x_] > w.half + 16: stamp(A, "grass-tuft", x_, y_)
+            if not w.style.get("bg_flag") and rng_t.random() < 0.35 and gt[y_ // T, x_ // T] and w.D[y_, x_] > w.half + 16: stamp(A, "grass-tuft", x_, y_)
     if (cls == CITY).any():                                    # houses: 3 x 3 tile cells, one house per cell (2-3 tiles), pavement between
         ct = px_of(cls == CITY); A[ct] = C_CITY_GND
         street_m = np.zeros((H, W), bool)
