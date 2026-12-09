@@ -17,7 +17,8 @@ Chart style (all stills 1920x1080):
 - Team-mate charts: Leclerc = Ferrari red, Hamilton = yellow.
 - One or two **callout boxes with a pixel arrow** per chart carry the takeaway (neon frame, big number on top). The arrow points at the exact data point.
 - Values sit next to the bars, never in a legend.
-- In the video: bars grow / lines draw from left to right, the callout pops in last with the arrow.
+- In the video (Marius, 9 Dec): everything builds up step by step – axes, then bars grow / lines draw left to right, values tick up, callout box and arrow come last.
+- Text is always centred in its box (callouts, tags, tabs) – the v3 stills still have left-aligned callout text, fix before the video.
 
 | # | Chapter | Time | Still | Visual | Short spin-off |
 |---|---|---|---|---|---|
