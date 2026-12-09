@@ -1,0 +1,378 @@
+{
+ "id": "mexico",
+ "name": "Aut\u00f3dromo Hermanos Rodr\u00edguez",
+ "country": "Mexico",
+ "type": "permanent",
+ "centreline": {
+  "file": "centreline.csv",
+  "source": "OSM raceway ways (GP layout), aligned to the OpenF1 frame by ICP, Chaikin-smoothed",
+  "length_m": 4310
+ },
+ "dataline": {
+  "file": "dataline.csv",
+  "source": "OpenF1 Mexico City GP 2026 (session 11404), lap 2 of VER/NOR/LEC/HAM/RUS averaged - local only"
+ },
+ "half": 7.5,
+ "openf1_sessions": {
+  "race_2026": 11404,
+  "quali_2026": 11400
+ },
+ "sources": [
+  "\u00a9 OpenStreetMap contributors (ODbL)",
+  "OpenF1 (CC BY-NC-SA, local only)",
+  "Google Maps screenshots: style reference only, not drawn"
+ ],
+ "render_style": {
+  "tiles": true,
+  "layout": "circuit",
+  "pitlane": "Pit Lane",
+  "limit_line": [
+   236,
+   227,
+   207
+  ],
+  "kerb_a": [
+   232,
+   35,
+   63
+  ],
+  "kerb_b": [
+   236,
+   227,
+   207
+  ],
+  "runoff": [
+   58,
+   53,
+   44
+  ],
+  "runoff2": [
+   64,
+   58,
+   48
+  ],
+  "gravel": [
+   226,
+   190,
+   96
+  ],
+  "gravel2": [
+   210,
+   174,
+   84
+  ],
+  "barrier": [
+   236,
+   227,
+   207
+  ],
+  "wall": [
+   204,
+   204,
+   204
+  ],
+  "minor_roads": true,
+  "corners": [
+   [
+    1,
+    1193
+   ],
+   [
+    2,
+    1265
+   ],
+   [
+    3,
+    1333
+   ],
+   [
+    4,
+    2028
+   ],
+   [
+    5,
+    2105
+   ],
+   [
+    6,
+    2246
+   ],
+   [
+    7,
+    2585
+   ],
+   [
+    8,
+    2702
+   ],
+   [
+    9,
+    2778
+   ],
+   [
+    10,
+    2965
+   ],
+   [
+    11,
+    3073
+   ],
+   [
+    12,
+    3629
+   ],
+   [
+    13,
+    3808
+   ],
+   [
+    14,
+    3888
+   ],
+   [
+    15,
+    3933
+   ],
+   [
+    16,
+    3995
+   ],
+   [
+    17,
+    4124
+   ]
+  ],
+  "corner_tags": true,
+  "minor_min_len": 350,
+  "gravel_dot": [
+   176,
+   140,
+   60
+  ],
+  "concrete": [
+   196,
+   188,
+   170
+  ],
+  "concrete_j": [
+   176,
+   168,
+   150
+  ],
+  "tree_sprite": "tree-crown",
+  "city": true,
+  "brake_boards": [
+   {
+    "corner": 1,
+    "s_corner": 1193,
+    "s_brake": 1063,
+    "side": 1.0,
+    "boards": [
+     [
+      300,
+      893
+     ],
+     [
+      200,
+      993
+     ],
+     [
+      100,
+      1093
+     ]
+    ],
+    "v_from": 323,
+    "v_to": 105
+   },
+   {
+    "corner": 4,
+    "s_corner": 2028,
+    "s_brake": 1907,
+    "side": -1.0,
+    "boards": [
+     [
+      300,
+      1728
+     ],
+     [
+      200,
+      1828
+     ],
+     [
+      100,
+      1928
+     ]
+    ],
+    "v_from": 286,
+    "v_to": 90
+   },
+   {
+    "corner": 12,
+    "s_corner": 3629,
+    "s_brake": 3499,
+    "side": 1.0,
+    "boards": [
+     [
+      300,
+      3329
+     ],
+     [
+      200,
+      3429
+     ],
+     [
+      100,
+      3529
+     ]
+    ],
+    "v_from": 322,
+    "v_to": 141
+   }
+  ]
+ },
+ "corners": {
+  "source": "MultiViewer circuit info (api.multiviewer.app, circuit 65, 2026), mapped to the master s",
+  "list": [
+   [
+    1,
+    1193
+   ],
+   [
+    2,
+    1265
+   ],
+   [
+    3,
+    1333
+   ],
+   [
+    4,
+    2028
+   ],
+   [
+    5,
+    2105
+   ],
+   [
+    6,
+    2246
+   ],
+   [
+    7,
+    2585
+   ],
+   [
+    8,
+    2702
+   ],
+   [
+    9,
+    2778
+   ],
+   [
+    10,
+    2965
+   ],
+   [
+    11,
+    3073
+   ],
+   [
+    12,
+    3629
+   ],
+   [
+    13,
+    3808
+   ],
+   [
+    14,
+    3888
+   ],
+   [
+    15,
+    3933
+   ],
+   [
+    16,
+    3995
+   ],
+   [
+    17,
+    4124
+   ]
+  ]
+ },
+ "brake_boards": {
+  "source": "heavy braking (>= 80 km/h) on the reference lap (OpenF1 car_data), boards = 300/200/100 m to the official corner position",
+  "list": [
+   {
+    "corner": 1,
+    "s_corner": 1193,
+    "s_brake": 1063,
+    "side": 1.0,
+    "boards": [
+     [
+      300,
+      893
+     ],
+     [
+      200,
+      993
+     ],
+     [
+      100,
+      1093
+     ]
+    ],
+    "v_from": 323,
+    "v_to": 105
+   },
+   {
+    "corner": 4,
+    "s_corner": 2028,
+    "s_brake": 1907,
+    "side": -1.0,
+    "boards": [
+     [
+      300,
+      1728
+     ],
+     [
+      200,
+      1828
+     ],
+     [
+      100,
+      1928
+     ]
+    ],
+    "v_from": 286,
+    "v_to": 90
+   },
+   {
+    "corner": 12,
+    "s_corner": 3629,
+    "s_brake": 3499,
+    "side": 1.0,
+    "boards": [
+     [
+      300,
+      3329
+     ],
+     [
+      200,
+      3429
+     ],
+     [
+      100,
+      3529
+     ]
+    ],
+    "v_from": 322,
+    "v_to": 141
+   }
+  ],
+  "note": "T13 dropped: its 300/200 m boards would stand before T12"
+ }
+}

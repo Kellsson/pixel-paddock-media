@@ -34,11 +34,15 @@ for w in r.iter('way'):
                                layer=layer, bridge=t.get("bridge") == "yes")); continue
     if hw in ("footway", "pedestrian", "cycleway", "steps", "path"): O["footways"].append(dict(line=pts, width=4.0 if hw == "pedestrian" else 2.4)); continue
     if t.get("amenity") == "parking" and closed: O["parking"].append(dict(poly=pts)); continue
+    if closed and (t.get("leisure") in ("sports_centre", "park", "stadium", "garden") or t.get("amenity") in ("school", "university", "college", "hospital")
+                   or t.get("landuse") in ("retail", "religious", "construction", "greenfield", "recreation_ground", "cemetery")):
+        O.setdefault("venues", []).append(dict(poly=pts, kind=t.get("leisure") or t.get("amenity") or t.get("landuse")))   # not city (only used for the city fill)
     if t.get("leisure") == "bleachers" and closed: O["bleachers"].append(dict(poly=pts)); continue
     if t.get("leisure") == "pitch" and closed: O["pitches"].append(dict(poly=pts, sport=t.get("sport", ""), surface=t.get("surface", ""))); continue
     if t.get("leisure") == "stadium" and t.get("name") != "Hard Rock Stadium" and closed: O["buildings"].append(dict(poly=pts, kind="stadium_small")); continue
-    if t.get("building") == "grandstand" and closed: O["grandstands"].append(dict(poly=pts)); continue
-    if "building" in t and closed: O["buildings"].append(dict(poly=pts, kind=t["building"], layer=layer)); continue
+    roof = dict(roof_colour=t.get("roof:colour"), roof_shape=t.get("roof:shape"), name=t.get("name"))
+    if t.get("building") == "grandstand" and closed: O["grandstands"].append(dict(poly=pts, **roof)); continue
+    if "building" in t and closed: O["buildings"].append(dict(poly=pts, kind=t["building"], layer=layer, **roof)); continue
     if t.get("landuse") in ("grass", "flowerbed", "village_green") or t.get("natural") == "grassland" or t.get("leisure") == "park":
         if closed: O["grass"].append(dict(poly=pts, kind=t.get("landuse", "grass"))); continue
     if t.get("natural") == "water" and closed: O["water"].append(dict(poly=pts)); continue

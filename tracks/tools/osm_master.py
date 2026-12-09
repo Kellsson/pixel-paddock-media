@@ -1,7 +1,7 @@
 """OSM raceway ways -> master centre line in the OpenF1 world frame.
 1) project lat/lon to local metres, 2) rigid ICP (rotation+translation, optional scale) onto the image-snapped centre line,
 3) keep only ways that follow the circuit (pit lane / alternative layouts dropped), chain into one loop, start at s=0.
-Usage: osm_master.py <file.osm> <snapped_centreline.csv> <out_master.csv> <out_transform.json> ["Name A,Name B" = ways used for the fit]
+Usage: osm_master.py <file.osm> <snapped_centreline.csv> <out_master.csv> <out_transform.json> ["Name A,Name B" = ways used for the fit] ["+id,-id" = force-keep / drop ways]
 The optional name list helps where the OSM has many other raceways (Silverstone: National/Stowe circuits, karting)."""
 import xml.etree.ElementTree as ET, numpy as np, math, json, sys
 from scipy.spatial import cKDTree
@@ -44,11 +44,12 @@ print('ICP median distance m', round(float(np.median(tree.query(q)[0])), 2), 'sc
       'rotation deg', round(math.degrees(math.atan2(M[1, 0], M[0, 0])), 2))
 tf = lambda xy: xy @ M[:2, :2].T + M[:2, 2]
 # keep ways that follow the circuit
+OV = sys.argv[6].split(',') if len(sys.argv) > 6 else []; FORCE = {o[1:] for o in OV if o[0] == '+'}; DROP = {o[1:] for o in OV if o[0] == '-'}
 keep = []
 for wid, nd, _ in rw:
     xy = tf(P([nodes[n] for n in nd])); d = tree.query(dens(xy))[0]
     print(wid, len(nd), 'median', round(float(np.median(d)), 1), 'max', round(float(d.max()), 1))
-    if np.median(d) < 8 and np.percentile(d, 90) < 15: keep.append(nd)
+    if wid in FORCE or (wid not in DROP and np.median(d) < 8 and np.percentile(d, 90) < 15): keep.append(nd)
 # order the kept ways along the data line (robust where ways meet mid-way or a tiny piece is missing)
 sT = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(T, axis=0).T))]); LT = sT[-1] + np.hypot(*(T[0] - T[-1]))
 parts = []

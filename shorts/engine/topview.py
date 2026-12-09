@@ -477,14 +477,29 @@ class World:
         Entry/exit: one 7 m lane from the track edge, white line on the track side, a wall nose where it leaves the track."""
         self.pit_mask = np.zeros((self.h, self.w), bool)
         want = self.style.get("pitlane")
-        for pl in self.obj.get("pitlane", []):
-            if want and pl.get("name") != want: continue
+        lines = [np.array(pl["line"], float) for pl in self.obj.get("pitlane", []) if not want or pl.get("name") == want]
+        merged = True                                                       # OSM may split the pit lane into several ways: chain them end to end
+        while merged and len(lines) > 1:
+            merged = False
+            for i in range(len(lines)):
+                for k in range(len(lines)):
+                    if i == k: continue
+                    a_, b_ = lines[i], lines[k]
+                    for A_, B_ in ((a_, b_), (a_, b_[::-1]), (a_[::-1], b_), (a_[::-1], b_[::-1])):
+                        if np.hypot(*(A_[-1] - B_[0])) < 2.0:
+                            lines = [l for m_, l in enumerate(lines) if m_ not in (i, k)] + [np.vstack([A_, B_[1:]])]; merged = True; break
+                    if merged: break
+                if merged: break
+        for line in lines:
+            pl = dict(line=line)
             from scipy.spatial import cKDTree
             P = np.array(pl["line"], float); seg = np.hypot(*np.diff(P, axis=0).T); cum = np.concatenate([[0], np.cumsum(seg)])
             s_ = np.arange(0, cum[-1], 1.0); P = np.stack([np.interp(s_, cum, P[:, k]) for k in (0, 1)], 1)
             d, j = cKDTree(self.C).query(P); u = (P - self.C[j]) / np.maximum(d, 1e-6)[:, None]
             Wd = 12.0; inner = self.half + 3.2; full = inner + Wd / 2            # lane centre offset of the full-width part
-            n = len(P); ins = np.nonzero(d >= full)[0]; a, b = int(ins[0]), int(ins[-1])
+            n = len(P); ins = np.nonzero(d >= min(full, d.max() - 1.0))[0]          # pit lanes close to the track (Mexico ~15 m) still count
+            if len(ins) < 2: continue
+            a, b = int(ins[0]), int(ins[-1])
             co = d.copy(); co[a:b + 1] = np.maximum(d[a:b + 1], full)
             Q = self.C[j] + u * co[:, None]
             Q[a:b + 1] = np.stack([ndi.gaussian_filter1d(Q[a:b + 1, k], 6, mode="nearest") for k in (0, 1)], 1)

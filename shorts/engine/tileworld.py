@@ -14,7 +14,7 @@ import scipy.ndimage as ndi
 
 T = 9                                   # tile size in art px (3 m at PPM 3)
 MAJOR = ("motorway", "trunk", "primary", "secondary", "tertiary")
-GRASS, CONC, PARK, FOREST, FIELD = 0, 1, 2, 3, 4
+GRASS, CONC, PARK, FOREST, FIELD, CITY = 0, 1, 2, 3, 4, 5
 # Pixel Paddock brand palette (brand/README): crisp, saturated, ink instead of pure white, paper-dark outlines
 PAPER, INK, NEON = (20, 18, 15), (236, 227, 207), (57, 255, 20)
 SECTOR = dict(purple=(168, 85, 247), green=(57, 255, 20), yellow=(250, 204, 21), blue=(56, 189, 248), pink=(244, 63, 94))
@@ -24,6 +24,16 @@ C_ASPH, C_LINE, C_MED, C_KERB = (52, 48, 42), INK, NEON, (190, 182, 160)
 C_ROAD, C_ROAD_EDGE = (44, 40, 35), INK
 C_WATER, C_WATER2 = (0, 214, 255), (0, 172, 240)            # neon blue
 C_ROOF, C_ROOF_EDGE, C_ROOF_AC = (222, 214, 196), (168, 160, 142), (128, 122, 108)
+C_CITY_GND, C_CITY_KERB = (88, 80, 68), (128, 120, 104)                 # city: pavement / alleys between houses
+ROOF_COLS = {"chocolate": (150, 84, 52), "indianred": (180, 86, 66), "red": (196, 62, 58), "white": (236, 227, 207), "blue": (56, 120, 200),
+             "grey": (150, 146, 136), "gray": (150, 146, 136)}
+C_DOME = (52, 178, 160)                                         # oxidised copper / teal domes
+def roof_colour(b):
+    if b.get("roof_shape") == "dome": return C_DOME
+    c = (b.get("roof_colour") or "").lower()
+    if c.startswith("#") and len(c) == 7: return tuple(int(c[k:k + 2], 16) for k in (1, 3, 5))
+    return ROOF_COLS.get(c)
+CITY_ROOFS = [(186, 92, 70), (164, 78, 60), (214, 206, 186), (196, 186, 164), (150, 142, 124), (122, 114, 100)]
 GLYPH = {"T": ["111", "010", "010", "010", "010"], "0": ["111", "101", "101", "101", "111"], "1": ["010", "110", "010", "010", "111"],
          "2": ["111", "001", "111", "100", "111"], "3": ["111", "001", "111", "001", "111"], "4": ["101", "101", "111", "001", "001"],
          "5": ["111", "100", "111", "001", "111"], "6": ["111", "100", "111", "101", "111"], "7": ["111", "001", "010", "010", "010"],
@@ -338,16 +348,17 @@ def draw(w, A, xx, yy):
     gst = []; gst_m = np.zeros((H, W), bool)
     for g in O.get("grandstands", []):
         m, _a = rect_building(w, g); gst_m |= m; c_ = crop(m)
-        if c_: gst.append(c_)
+        if c_: gst.append(c_ + (roof_colour(g),))
     road_m = np.zeros((H, W), bool)
     for p in pieces:
         if not p["bridge"]: road_m |= w.mask_line(p["line"], p["width"] + 3)
     bld = []; bld_m = np.zeros((H, W), bool)
     for b in O["buildings"]:
         m, area = rect_building(w, b)
+        if b.get("kind") == "stadium_small" and area > 15000: continue      # stadium site outline (stands + pitch mapped separately)
         if area >= 250:
             bld_m |= m; c_ = crop(m)
-            if c_: bld.append(c_)
+            if c_: bld.append(c_ + (roof_colour(b),))
     st_m = w.mask_poly(O["stadium"]["outer"]) if O.get("stadium") else np.zeros((H, W), bool)
     pitch_m = np.zeros((H, W), bool)
     for pt in O["pitches"]: pitch_m |= w.mask_poly(pt["poly"])
@@ -382,6 +393,20 @@ def draw(w, A, xx, yy):
     sizes = ndi.sum(np.ones_like(lab), lab, range(1, n + 1))
     for i, s_ in enumerate(sizes, 1):
         if s_ < 24: cls[lab == i] = GRASS
+    # ---- city (render_style.city): unmapped land outside every venue / campus / park = dense houses on a street grid ----
+    city_streets = []
+    if w.style.get("city"):
+        ven = np.zeros((H, W), bool)
+        for v in O.get("venues", []): ven |= w.mask_poly(v["poly"])
+        free = ~tiles_of(ven, 0.2) & ~tiles_of(water | st_m | pitch_m | pit_zone | race_m | gst_m | (w.D < w.half + 40) | wood | field | meadow | park, 0.02)
+        free = ndi.binary_opening(free, structure=np.ones((4, 4), bool))
+        cls[free] = CITY
+        cm_ = px_of(cls == CITY)
+        for r_ in O["roads"]:
+            if r_["cls"] in ("residential", "unclassified", "living_street", "tertiary", "service") and r_["layer"] < 1:
+                L_ = np.array(r_["line"], float); q = w.to_art(L_).astype(int)
+                ins = [(0 <= x < W and 0 <= y < H and cm_[y, x]) for x, y in q]
+                if np.mean(ins) > 0.5: city_streets.append(L_)
 
     # ---- paint tiles ----
     tyy, txx = yy // T, xx // T
@@ -403,6 +428,23 @@ def draw(w, A, xx, yy):
         for gx in range(24, W - 24, 44):
             x_, y_ = gx + int(rng_t.integers(-14, 15)), gy + int(rng_t.integers(-14, 15))
             if rng_t.random() < 0.35 and gt[y_ // T, x_ // T] and w.D[y_, x_] > w.half + 16: stamp(A, "grass-tuft", x_, y_)
+    if (cls == CITY).any():                                    # houses: 3 x 3 tile cells, one house per cell (2-3 tiles), pavement between
+        ct = px_of(cls == CITY); A[ct] = C_CITY_GND
+        street_m = np.zeros((H, W), bool)
+        for L_ in city_streets: street_m |= w.mask_line(L_, 7.0)
+        rng_c = np.random.default_rng(33); CT = cls == CITY
+        for ty in range(0, th - 2, 3):
+            for tx in range(0, tw - 2, 3):
+                if not CT[ty:ty + 3, tx:tx + 3].all() or rng_c.random() < 0.12: continue
+                hh, ww_ = int(rng_c.integers(2, 4)), int(rng_c.integers(2, 4))
+                oy, ox = int(rng_c.integers(0, 4 - hh)), int(rng_c.integers(0, 4 - ww_))
+                y0, x0 = (ty + oy) * T + 1, (tx + ox) * T + 1; y1, x1 = y0 + hh * T - 2, x0 + ww_ * T - 2
+                if y1 >= H or x1 >= W or street_m[y0:y1, x0:x1].any(): continue
+                A[y0 + 3:y1 + 3, x0 + 3:x1 + 3] = (np.asarray(A[y0 + 3:y1 + 3, x0 + 3:x1 + 3], float) * 0.6).astype(np.uint8)   # shadow
+                col = CITY_ROOFS[int(rng_c.integers(len(CITY_ROOFS)))]
+                A[y0:y1, x0:x1] = col; A[y0:y1, x0] = PAPER; A[y0:y1, x1 - 1] = PAPER; A[y0, x0:x1] = PAPER; A[y1 - 1, x0:x1] = PAPER
+                if hh * ww_ >= 6 and rng_c.random() < 0.5: A[y0 + 3:y0 + 6, x0 + 3:x0 + 7] = C_ROOF_AC                    # water tank / roof unit
+        sm = street_m & ct; A[sm] = C_ROAD; A[sm & ~ndi.binary_erosion(sm, iterations=1)] = C_CITY_KERB
     cm = px_of(cls == CONC); A[cm] = C_CONC
     A[cm & ((xx % T == 0) | (yy % T == 0))] = C_CONC_J
     w.parked, w.palms_at = [], []
@@ -503,21 +545,22 @@ def draw(w, A, xx, yy):
         A[m_] = (84, 84, 92); A[m_ & ~ndi.binary_erosion(m_, iterations=1)] = (226, 226, 220)
     draw_roads(w, A, pieces)
     w.bld_mask = np.zeros((H, W), bool)
-    for sl, m in bld:
+    for sl, m, rc in bld:
         w.bld_mask[sl] |= m; o = 9; Ar = A[sl]
         sh = np.zeros_like(m); sh[o:, o:] = m[:-o, :-o]; sel = sh & ~m; Ar[sel] = (np.asarray(Ar[sel], float) * 0.55).astype(np.uint8)
-        Ar[m] = C_ROOF; Ar[m & ~ndi.binary_erosion(m, iterations=2)] = C_ROOF_EDGE
+        Ar[m] = rc or C_ROOF; Ar[m & ~ndi.binary_erosion(m, iterations=2)] = tuple(int(v * 0.8) for v in rc) if rc else C_ROOF_EDGE
         inner = ndi.binary_erosion(m, iterations=6); yy_l, xx_l = np.mgrid[0:m.shape[0], 0:m.shape[1]]
         Ar[inner & ((yy_l % 24) < 3) & ((xx_l % 30) < 4)] = C_ROOF_AC                 # roof units
         outline(Ar, m)
-    for sl, m in gst:                                         # grandstands: white roof with seat-row stripes along the stand
+    for sl, m, rc in gst:                                     # grandstands: white roof with seat-row stripes along the stand (or the mapped roof colour)
         o = 12; Ar = A[sl]; sh = np.zeros_like(m); sh[o:, o:] = m[:-o, :-o]; sel = sh & ~m
         Ar[sel] = (np.asarray(Ar[sel], float) * 0.55).astype(np.uint8)
         ys_, xs_ = np.nonzero(m)
         if len(ys_) < 4: continue
         cov = np.cov(np.stack([xs_, ys_]).astype(float)); ev, evec = np.linalg.eigh(cov); u = evec[:, 1]
         across = np.round(xs_ * -u[1] + ys_ * u[0]).astype(int)
-        Ar[ys_, xs_] = np.where(((across // 2) % 2 == 0)[:, None], INK, (206, 198, 180))
+        ca, cb = (rc, tuple(int(v * 0.85) for v in rc)) if rc else (INK, (206, 198, 180))
+        Ar[ys_, xs_] = np.where(((across // 2) % 2 == 0)[:, None], ca, cb)
         Dl = w.D[sl]; dm = Dl[m].min()
         Ar[m & (Dl < dm + 2.5)] = SECTOR["purple"]                                  # seat rows facing the track
         Ar[m & ~ndi.binary_erosion(m, iterations=1)] = C_ROOF_EDGE

@@ -7,6 +7,10 @@
   {
    "id": "silverstone",
    "status": "tile world (v1)"
+  },
+  {
+   "id": "mexico",
+   "status": "tile world (v1)"
   }
  ]
 }

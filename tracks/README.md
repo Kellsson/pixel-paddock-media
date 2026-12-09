@@ -82,8 +82,18 @@ Instead of tracing OSM 1:1, the surroundings are built systematically (`shorts/e
 - **Brake boards** (300/200/100 m): `tools/brake_boards.py` finds the heavy-braking corners on a reference lap (OpenF1 car_data, ≥ 80 km/h lost; Silverstone 2026 pole lap: T3 Village, T6 Brooklands, T16 Vale) and counts down to the official corner position, boards on the outside of the bend; stored in `track.json` → `brake_boards`.
 - Silverstone: concrete apron between track and gravel where the gap is narrow; infield thinned (venue roads ≥ 350 m, no short raceway link pieces or alternative layouts hugging the GP track).
 
+## Mexico City (v1, 9 Dec 2026)
+- Master: OSM raceway ways named "Autódromo Hermanos Rodríguez" + unnamed GP pieces, `osm_master.py ... "Autódromo Hermanos Rodríguez" "+823823141,-772754606"` (new 6th argument: force-keep / drop way ids – a 20 m piece in the stadium section was missed, a parallel stub caused a 62 m gap); ICP 2.1 m, 4310 m (official 4304 m). Old Peraltada and the 1478 bypass are not used.
+- Data line: lap 2 of VER/NOR/LEC/HAM/RUS, Mexico City GP 2026 (session 11404) – local only. Start QC: clean (same sampling jitter as Silverstone).
+- Corners: MultiViewer circuit 65. Brake boards from HAM's pole lap (Q, 76.514 s): T1, T4, T12 (T13 dropped – its boards would stand before T12).
+- **City fill** (`render_style.city = true`, new): land outside every mapped venue (sports centre, park, stadium, school/university, retail, …; `venues` in objects_osm.json) is dense city – houses on a 3 x 3 tile grid (one 2–3 tile house per cell, terracotta / sand / concrete roofs, paper outline, drop shadow, some roof tanks), pavement between, residential streets on top. Mexico City has almost no mapped houses; the Google screenshots show dense city west, south-west and east of the venue.
+- Roof colours from OSM (`roof:colour`, `roof:shape=dome`): Foro Sol stands chocolate, paddock terracotta, velodrome dome teal. Stadium site outlines (`leisure=stadium` > 15 000 m²) are no longer drawn as one big roof – stands and pitch are mapped separately (Estadio Alfredo Harp Helú).
+- Pit lane: OSM splits it into two ways → chained end to end; it runs only ~15 m from the centre line, so the full-width part now starts at `min(12 m lane offset, max distance − 1 m)`.
+- The dry "Lago Artificial" is tagged `removed:natural=water` → not drawn as water.
+
 ## Status
 | id | type | centre line | landcover | notes |
 |---|---|---|---|---|
 | silverstone | permanent | ✔ (OSM, British GP 2026) | tile world v1 | OSM only; Google screenshots = style reference |
+| mexico | permanent | ✔ (OSM, Mexico City GP 2026) | tile world v1 + city fill | OSM only; Google screenshots = style reference |
 | miami | temporary | ✔ (Miami 2026) | ✔ objects from NAIP | imagery: USDA NAIP (public domain, credit "USDA NAIP") |
