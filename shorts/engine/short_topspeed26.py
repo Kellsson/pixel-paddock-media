@@ -41,25 +41,25 @@ def s_rank(r):
         t = f / FPS; col = COLS[r["code"]]
         rk = ("=" if r["tie"] else "#") + str(r["rank"])
         fr.text(W // 2, 262, "FASTEST F1 SPEEDS 2026", 5, MUTE, "silk", "c")
-        fr.text(W // 2, 330, rk, 12, ACC, anchor="c")
-        im = car(LIB.get(r["team"], r["team"]), 18)                   # car flies in from the bottom
-        y = int(470 + 500 * (1 - ease(min(1, t / .45))))
+        fr.text(W // 2, 335, rk, 12, ACC, anchor="c")
+        im = car(LIB.get(r["team"], r["team"]), 13)                   # car flies in from the bottom
+        y = int(460 + 500 * (1 - ease(min(1, t / .45))))
         fr.sprite(im, W // 2 - im.size[0] // 2, y)
         k = ease(min(1, max(0, t - .25) / .9)); v = int(round(300 + (r["v"] - 300) * k)) if k < 1 else r["v"]
-        fr.text(W // 2, 915, str(v), 20, YEL if k < 1 else INK, anchor="c")
-        fr.text(W // 2, 1070, "KM/H", 6, MUTE, anchor="c")
+        fr.text(W // 2, 845, str(v), 20, YEL if k < 1 else INK, anchor="c")
+        fr.text(W // 2, 1008, "KM/H", 6, MUTE, anchor="c")
         # speed bar 300..365
-        x0, x1, yb = 14, 121, 141
+        x0, x1, yb = 14, 121, 135
         fr.d.rectangle([x0, yb, x1, yb + 5], outline=RULE)
         w = int((x1 - x0 - 2) * (v - 300) / 65); fr.d.rectangle([x0 + 1, yb + 1, x0 + 1 + max(0, w), yb + 3], fill=col)
         fr.d.rectangle([x0 + 1, yb + 1, x0 + 1 + max(0, w), yb + 4], fill=col)
         if t > .5:
-            fr.text(W // 2, 1220, r["code"], 10, col, anchor="c", chars=(t - .5) * 12)
-            fr.text(W // 2, 1305, r["team"].upper().replace(" F1 TEAM", ""), 5, MUTE, anchor="c")
+            fr.text(W // 2, 1190, r["code"], 10, col, anchor="c", chars=(t - .5) * 12)
+            fr.text(W // 2, 1282, r["team"].upper().replace(" F1 TEAM", ""), 5, MUTE, anchor="c")
         if t > .9:
-            fl = flag(FLAG.get(r["loc"], "us"), 16, 12); fr.g.paste(fl, (16, 170))
-            fr.text(36 * S, 171 * S, f"{r['loc'].upper()} · {r['sess'].upper()}", 5, INK, chars=(t - .9) * 30)
-            fr.text(36 * S, 177 * S, SRC[r["src"]], 4, MUTE, "silk")
+            fl = flag(FLAG.get(r["loc"], "us"), 16, 12); fr.g.paste(fl, (16, 172))
+            fr.text(36 * S, 173 * S, f"{r['loc'].upper()} · {r['sess'].upper()}", 5, INK, chars=(t - .9) * 30)
+            fr.text(36 * S, 179 * S, SRC[r["src"]], 4, MUTE, "silk")
     return fn
 
 def s_board(fr, f, F):
