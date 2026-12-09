@@ -315,21 +315,29 @@ def rect_building(w, b):
 FLAG_CELL = 36                                                   # 12 m flag pixels
 
 
-def minimal_objects(O):
+def minimal_objects(O, C=None, near=0):
     """bg_minimal: keep only what tells the story - track, pit lane, stands and big buildings (stadiums, paddock), water"""
     def area(p):
         P = np.array(p, float); return 0.5 * abs(np.dot(P[:, 0], np.roll(P[:, 1], 1)) - np.dot(P[:, 1], np.roll(P[:, 0], 1)))
     K = dict(O)
     bb = [p for p in O["pitches"] if "baseball" in p.get("sport", "")]
     K["pitches"] = sorted(bb, key=lambda p: -area(p["poly"]))[:1]                    # the field inside the stadium
+    keep_near = []
+    if C is not None and near > 0:                                     # trees close to the track stay (Marius 9 Dec)
+        from scipy.spatial import cKDTree
+        kd = cKDTree(C)
+        K["trees"] = [t for t in O["trees"] if kd.query(t["p"])[0] < near]
+        K["tree_rows"] = [dict(line=[p for p in r["line"] if kd.query(p)[0] < near]) for r in O["tree_rows"]]
+        K["tree_rows"] = [r for r in K["tree_rows"] if len(r["line"]) >= 2]
+        keep_near = ["trees", "tree_rows", "woods"]
     for k in ("parking", "naip_lots", "naip_plazas", "woods", "fields", "footways", "aisles", "trees", "tree_rows", "hedges", "roads", "grass", "raceways", "venues"):
-        K[k] = []
+        if k not in keep_near: K[k] = []
     K["buildings"] = [b for b in O["buildings"] if area(b["poly"]) > 2500 and not (b.get("kind") == "stadium_small" and area(b["poly"]) > 15000)]
     return K
 
 
 def draw(w, A, xx, yy):
-    if w.style.get("bg_minimal"): w.obj = minimal_objects(w.obj)
+    if w.style.get("bg_minimal"): w.obj = minimal_objects(w.obj, w.C, w.half + w.style.get("bg_keep_trees_m", 0))
     O = w.obj; rng = np.random.default_rng(5)
     H, W = w.h, w.w; th, tw = H // T + 1, W // T + 1
     def tiles_of(m, thr=0.5):
@@ -475,7 +483,8 @@ def draw(w, A, xx, yy):
     for gy in range(0, H, 26):
         for gx in range(0, W, 26):
             x_, y_ = gx + int(rng_f.integers(-9, 10)) + (13 if (gy // 26) % 2 else 0), gy + int(rng_f.integers(-9, 10))
-            if 0 <= x_ < W and 0 <= y_ < H and wm[y_, x_]: w.forest_trees.append((x_, y_))
+            if 0 <= x_ < W and 0 <= y_ < H and wm[y_, x_] and (not w.style.get("bg_minimal") or w.D[y_, x_] < w.half + w.style.get("bg_keep_trees_m", 0)):
+                w.forest_trees.append((x_, y_))
     # a few grass tufts (brand kit) scattered on open grass, deterministic
     gt = cls == GRASS; rng_t = np.random.default_rng(21)
     for gy in range(24, H - 24, 44):
