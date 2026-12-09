@@ -1,0 +1,424 @@
+{
+  "palette": {
+    "paper": "#14120f",
+    "speckle": "#1b1814",
+    "box": "#1f1b16",
+    "ink": "#ece3cf",
+    "mute": "#b8ad96",
+    "rule": "#3a352c",
+    "accent": "#39ff14",
+    "signal": "#e8233f",
+    "s1": "#a855f7",
+    "s2": "#39ff14",
+    "s3": "#facc15",
+    "s4": "#38bdf8",
+    "s5": "#f43f5e",
+    "grass_dark": "#26351b",
+    "grass_light": "#304722",
+    "leaf_shadow": "#263f23",
+    "leaf_mid": "#42652a",
+    "leaf_light": "#648c38",
+    "leaf_sun": "#9dc653",
+    "grass_neon_base": "#357a20",
+    "grass_neon_mid": "#49a82a",
+    "grass_neon_light": "#75d936"
+  },
+  "grid": 1,
+  "moduleSize": 64,
+  "assets": {
+    "grass-checker": {
+      "width": 64,
+      "height": 64,
+      "svg": "grass-checker.svg",
+      "kind": "terrain",
+      "repeat": "xy"
+    },
+    "meadow": {
+      "width": 64,
+      "height": 64,
+      "svg": "meadow.svg",
+      "kind": "terrain",
+      "repeat": "xy"
+    },
+    "field-furrows": {
+      "width": 64,
+      "height": 64,
+      "svg": "field-furrows.svg",
+      "kind": "terrain",
+      "repeat": "xy"
+    },
+    "tree-crown": {
+      "width": 40,
+      "height": 40,
+      "svg": "tree-crown.svg",
+      "kind": "object",
+      "repeat": "none",
+      "anchor": [
+        20,
+        20
+      ]
+    },
+    "palm": {
+      "width": 32,
+      "height": 32,
+      "svg": "palm.svg",
+      "kind": "object",
+      "repeat": "none",
+      "anchor": [
+        16,
+        16
+      ]
+    },
+    "forest-canopy": {
+      "width": 64,
+      "height": 64,
+      "svg": "forest-canopy.svg",
+      "kind": "terrain",
+      "repeat": "xy"
+    },
+    "asphalt": {
+      "width": 64,
+      "height": 64,
+      "svg": "asphalt.svg",
+      "kind": "terrain",
+      "repeat": "xy"
+    },
+    "concrete-building-only": {
+      "width": 64,
+      "height": 64,
+      "svg": "concrete-building-only.svg",
+      "kind": "terrain",
+      "repeat": "xy",
+      "placement": "Only adjacent to building footprints"
+    },
+    "building-roof": {
+      "width": 64,
+      "height": 64,
+      "svg": "building-roof.svg",
+      "kind": "object",
+      "repeat": "none",
+      "anchor": [
+        32,
+        32
+      ]
+    },
+    "building-with-plaza": {
+      "width": 64,
+      "height": 64,
+      "svg": "building-with-plaza.svg",
+      "kind": "module",
+      "repeat": "none",
+      "placement": "Includes building footprint"
+    },
+    "car-s1": {
+      "width": 16,
+      "height": 32,
+      "svg": "car-s1.svg",
+      "kind": "object",
+      "repeat": "none",
+      "anchor": [
+        8,
+        16
+      ],
+      "heading": "north",
+      "sector": "S1"
+    },
+    "car-s2": {
+      "width": 16,
+      "height": 32,
+      "svg": "car-s2.svg",
+      "kind": "object",
+      "repeat": "none",
+      "anchor": [
+        8,
+        16
+      ],
+      "heading": "north",
+      "sector": "S2"
+    },
+    "car-s3": {
+      "width": 16,
+      "height": 32,
+      "svg": "car-s3.svg",
+      "kind": "object",
+      "repeat": "none",
+      "anchor": [
+        8,
+        16
+      ],
+      "heading": "north",
+      "sector": "S3"
+    },
+    "car-s4": {
+      "width": 16,
+      "height": 32,
+      "svg": "car-s4.svg",
+      "kind": "object",
+      "repeat": "none",
+      "anchor": [
+        8,
+        16
+      ],
+      "heading": "north",
+      "sector": "S4"
+    },
+    "car-s5": {
+      "width": 16,
+      "height": 32,
+      "svg": "car-s5.svg",
+      "kind": "object",
+      "repeat": "none",
+      "anchor": [
+        8,
+        16
+      ],
+      "heading": "north",
+      "sector": "S5"
+    },
+    "parking-stall-empty": {
+      "width": 16,
+      "height": 32,
+      "svg": "parking-stall-empty.svg",
+      "kind": "module",
+      "repeat": "x",
+      "grid": [
+        16,
+        32
+      ]
+    },
+    "parking-stall-s1": {
+      "width": 16,
+      "height": 32,
+      "svg": "parking-stall-s1.svg",
+      "kind": "module",
+      "repeat": "x",
+      "sector": "S1",
+      "grid": [
+        16,
+        32
+      ]
+    },
+    "parking-stall-s2": {
+      "width": 16,
+      "height": 32,
+      "svg": "parking-stall-s2.svg",
+      "kind": "module",
+      "repeat": "x",
+      "sector": "S2",
+      "grid": [
+        16,
+        32
+      ]
+    },
+    "parking-stall-s3": {
+      "width": 16,
+      "height": 32,
+      "svg": "parking-stall-s3.svg",
+      "kind": "module",
+      "repeat": "x",
+      "sector": "S3",
+      "grid": [
+        16,
+        32
+      ]
+    },
+    "parking-stall-s4": {
+      "width": 16,
+      "height": 32,
+      "svg": "parking-stall-s4.svg",
+      "kind": "module",
+      "repeat": "x",
+      "sector": "S4",
+      "grid": [
+        16,
+        32
+      ]
+    },
+    "parking-stall-s5": {
+      "width": 16,
+      "height": 32,
+      "svg": "parking-stall-s5.svg",
+      "kind": "module",
+      "repeat": "x",
+      "sector": "S5",
+      "grid": [
+        16,
+        32
+      ]
+    },
+    "driving-aisle-h": {
+      "width": 64,
+      "height": 64,
+      "svg": "driving-aisle-h.svg",
+      "kind": "module",
+      "repeat": "x",
+      "connectors": [
+        "west",
+        "east"
+      ],
+      "drive_band": [
+        0,
+        64
+      ]
+    },
+    "driving-aisle-v": {
+      "width": 64,
+      "height": 64,
+      "svg": "driving-aisle-v.svg",
+      "kind": "module",
+      "repeat": "y",
+      "connectors": [
+        "north",
+        "south"
+      ],
+      "drive_band": [
+        0,
+        64
+      ]
+    },
+    "parking-row-s1": {
+      "width": 64,
+      "height": 64,
+      "svg": "parking-row-s1.svg",
+      "kind": "module",
+      "repeat": "x",
+      "sector": "S1",
+      "drive_band": [
+        32,
+        64
+      ],
+      "connectors": [
+        "west",
+        "east"
+      ]
+    },
+    "parking-row-s2": {
+      "width": 64,
+      "height": 64,
+      "svg": "parking-row-s2.svg",
+      "kind": "module",
+      "repeat": "x",
+      "sector": "S2",
+      "drive_band": [
+        32,
+        64
+      ],
+      "connectors": [
+        "west",
+        "east"
+      ]
+    },
+    "parking-row-s3": {
+      "width": 64,
+      "height": 64,
+      "svg": "parking-row-s3.svg",
+      "kind": "module",
+      "repeat": "x",
+      "sector": "S3",
+      "drive_band": [
+        32,
+        64
+      ],
+      "connectors": [
+        "west",
+        "east"
+      ]
+    },
+    "parking-row-s4": {
+      "width": 64,
+      "height": 64,
+      "svg": "parking-row-s4.svg",
+      "kind": "module",
+      "repeat": "x",
+      "sector": "S4",
+      "drive_band": [
+        32,
+        64
+      ],
+      "connectors": [
+        "west",
+        "east"
+      ]
+    },
+    "parking-row-s5": {
+      "width": 64,
+      "height": 64,
+      "svg": "parking-row-s5.svg",
+      "kind": "module",
+      "repeat": "x",
+      "sector": "S5",
+      "drive_band": [
+        32,
+        64
+      ],
+      "connectors": [
+        "west",
+        "east"
+      ]
+    },
+    "palm-median-h": {
+      "width": 64,
+      "height": 64,
+      "svg": "palm-median-h.svg",
+      "kind": "module",
+      "repeat": "x",
+      "connectors": [
+        "west",
+        "east"
+      ],
+      "drive_band": [
+        [
+          0,
+          22
+        ],
+        [
+          42,
+          64
+        ]
+      ]
+    },
+    "palm-median-v": {
+      "width": 64,
+      "height": 64,
+      "svg": "palm-median-v.svg",
+      "kind": "module",
+      "repeat": "y",
+      "connectors": [
+        "north",
+        "south"
+      ]
+    },
+    "kerb-red": {
+      "width": 16,
+      "height": 8,
+      "svg": "kerb-red.svg",
+      "kind": "object",
+      "repeat": "x"
+    },
+    "paper-speckle": {
+      "width": 40,
+      "height": 40,
+      "svg": "paper-speckle.svg",
+      "kind": "terrain",
+      "repeat": "xy"
+    },
+    "grass-textured": {
+      "width": 64,
+      "height": 64,
+      "kind": "terrain",
+      "repeat": "xy",
+      "svg": "grass-textured.svg"
+    },
+    "grass-tuft": {
+      "width": 16,
+      "height": 16,
+      "kind": "object",
+      "repeat": "none",
+      "svg": "grass-tuft.svg",
+      "anchor": [
+        8,
+        13
+      ]
+    }
+  }
+}

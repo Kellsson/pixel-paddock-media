@@ -8,7 +8,7 @@ plus a short list of curated main objects. Nothing is traced 1:1 from OSM any mo
             secondary/tertiary only, no links/service/residential), bridges as whole chains with full shadows,
             water, pitches, trees
 """
-import math
+import math, os
 import numpy as np
 import scipy.ndimage as ndi
 
@@ -28,6 +28,29 @@ GLYPH = {"T": ["111", "010", "010", "010", "010"], "0": ["111", "101", "101", "1
          "2": ["111", "001", "111", "100", "111"], "3": ["111", "001", "111", "001", "111"], "4": ["101", "101", "111", "001", "001"],
          "5": ["111", "100", "111", "001", "111"], "6": ["111", "100", "111", "101", "111"], "7": ["111", "001", "010", "010", "010"],
          "8": ["111", "101", "111", "101", "111"], "9": ["111", "101", "111", "001", "111"]}
+
+
+KIT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "brand", "pixel-assets", "png")
+_KIT = {}
+def kit(name):
+    """brand pixel asset kit (brand/pixel-assets): RGBA array of png/<name>.png, 1 asset pixel = 1 art pixel"""
+    if name not in _KIT:
+        from PIL import Image
+        _KIT[name] = np.array(Image.open(os.path.join(KIT_DIR, name + ".png")).convert("RGBA"))
+    return _KIT[name]
+
+def texture(A, m, name, xx, yy):
+    """fill mask m with a repeating kit terrain texture (repeat xy), anchored to the world grid"""
+    t = kit(name); h, w_ = t.shape[:2]
+    A[m] = t[yy[m] % h, xx[m] % w_, :3]
+
+def stamp(A, name, x, y, ok=None):
+    """paste a kit object sprite (anchor = centre) at art pixel (x, y), alpha-keyed, clipped to the image"""
+    t = kit(name); h, w_ = t.shape[:2]; x0, y0 = int(round(x)) - w_ // 2, int(round(y)) - h // 2
+    ys, xs = max(0, -y0), max(0, -x0); ye, xe = min(h, A.shape[0] - y0), min(w_, A.shape[1] - x0)
+    if ye <= ys or xe <= xs: return
+    sub = t[ys:ye, xs:xe]; a = sub[..., 3] > 0
+    A[y0 + ys:y0 + ye, x0 + xs:x0 + xe][a] = sub[..., :3][a]
 
 
 def outline(A, m, col=PAPER):
@@ -362,18 +385,19 @@ def draw(w, A, xx, yy):
 
     # ---- paint tiles ----
     tyy, txx = yy // T, xx // T
-    A[:] = np.where((((tyy // 2 + txx // 2) % 2) == 0)[..., None], C_GRASS, C_GRASS2)
+    texture(A, np.ones((H, W), bool), "grass-textured", xx, yy)         # brand kit rev 3: textured neon grass
     fm = px_of(cls == FIELD)
-    stripe = ((yy // 3) % 2 == 0)
-    A[fm] = (196, 222, 40); A[fm & stripe] = (178, 206, 32)
+    mead = px_of(cls == FIELD) & np.repeat(np.repeat(tiles_of(meadow), T, 0), T, 1)[:H, :W]
+    texture(A, fm, "meadow", xx, yy)          # kit field-furrows is near-black (reads as asphalt) -> fields use the meadow texture
     wm = px_of(cls == FOREST)
-    tex = np.zeros((18, 18), np.uint8)                         # 2x2-tile canopy texture: three round crowns
-    yy_, xx_ = np.mgrid[0:18, 0:18]
-    for cx, cy, r in ((4.5, 4.5, 5.2), (13.5, 7.5, 5.6), (7.5, 14.0, 5.0), (16.5, 16.5, 4.0)):
-        dd = np.hypot(xx_ - cx, yy_ - cy); tex[dd <= r] = 1; tex[(dd <= r * 0.55) & (xx_ < cx) & (yy_ < cy)] = 2
-    T2 = tex[yy % 18, xx % 18]
-    A[wm] = (14, 112, 22); A[wm & (T2 == 1)] = (26, 146, 28); A[wm & (T2 == 2)] = (57, 214, 30)
-    edge_w = wm & ~ndi.binary_erosion(wm, iterations=1); A[edge_w] = (10, 74, 16)
+    texture(A, wm, "forest-canopy", xx, yy)
+    edge_w = wm & ~ndi.binary_erosion(wm, iterations=1); A[edge_w] = PAPER
+    # a few grass tufts (brand kit) scattered on open grass, deterministic
+    gt = cls == GRASS; rng_t = np.random.default_rng(21)
+    for gy in range(24, H - 24, 44):
+        for gx in range(24, W - 24, 44):
+            x_, y_ = gx + int(rng_t.integers(-14, 15)), gy + int(rng_t.integers(-14, 15))
+            if rng_t.random() < 0.35 and gt[y_ // T, x_ // T] and w.D[y_, x_] > w.half + 16: stamp(A, "grass-tuft", x_, y_)
     cm = px_of(cls == CONC); A[cm] = C_CONC
     A[cm & ((xx % T == 0) | (yy % T == 0))] = C_CONC_J
     w.parked, w.palms_at = [], []

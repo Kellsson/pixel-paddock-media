@@ -174,7 +174,8 @@
     5102
    ]
   ],
-  "corner_tags": true
+  "corner_tags": true,
+  "tree_sprite": "palm"
  },
  "corners": {
   "source": "MultiViewer circuit info (api.multiviewer.app, circuit 151, 2026), mapped to the master s",

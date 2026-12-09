@@ -229,7 +229,8 @@
     "v_from": 254,
     "v_to": 105
    }
-  ]
+  ],
+  "tree_sprite": "tree-crown"
  },
  "corners": {
   "source": "MultiViewer circuit info (api.multiviewer.app, circuit 2, 2026), mapped to the master s",

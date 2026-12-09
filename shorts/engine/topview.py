@@ -634,8 +634,13 @@ class World:
         if getattr(self, "tree_block", None) is not None: block = block | self.tree_block
         ok = lambda x, y: 0 <= int(y) < self.h and 0 <= int(x) < self.w and not block[int(y), int(x)]
         pts = [p for p in pts if ok(p[0], p[1])]
-        for x, y, r in pts: self.blob(x + r * .5, y + r * .5, r, COL["shadow"])
-        for x, y, r in pts: self.blob(x, y, r, COL["tree"], COL["tree2"], COL["tree3"])
+        if self.style.get("tiles"):                                   # brand kit sprites (tree crown / palm, per venue)
+            import tileworld
+            spr = self.style.get("tree_sprite", "tree-crown")
+            for x, y, r in sorted(pts, key=lambda p: p[1]): tileworld.stamp(A, spr, x, y)
+        else:
+            for x, y, r in pts: self.blob(x + r * .5, y + r * .5, r, COL["shadow"])
+            for x, y, r in pts: self.blob(x, y, r, COL["tree"], COL["tree2"], COL["tree3"])
         block = (self.D < self.half + 10) | ~getattr(self, "palm_ok", np.ones_like(block))
         self.palms_at = [(x, y) for x, y in self.palms_at if ok(x, y)]
         for x, y in self.palms_at: self.palm(x, y)
@@ -838,8 +843,13 @@ class World:
                 pts.append((a[0], a[1], t["r"] * PPM * 0.9))
         if O.get("stadium"):
             sm = self.mask_poly(O["stadium"]["outer"]); pts = [p for p in pts if not sm[int(min(max(p[1], 0), self.h - 1)), int(min(max(p[0], 0), self.w - 1))]]
-        for x, y, r in pts: self.blob(x + r * .5, y + r * .5, r, COL["shadow"])
-        for x, y, r in pts: self.blob(x, y, r, COL["tree"], COL["tree2"], COL["tree3"])
+        if self.style.get("tiles"):                                   # brand kit sprites (tree crown / palm, per venue)
+            import tileworld
+            spr = self.style.get("tree_sprite", "tree-crown")
+            for x, y, r in sorted(pts, key=lambda p: p[1]): tileworld.stamp(A, spr, x, y)
+        else:
+            for x, y, r in pts: self.blob(x + r * .5, y + r * .5, r, COL["shadow"])
+            for x, y, r in pts: self.blob(x, y, r, COL["tree"], COL["tree2"], COL["tree3"])
         block = (self.D < self.half + 12)
         if O.get("stadium"): block = block | self.mask_poly(O["stadium"]["outer"])
         for b in O.get("buildings", []): block = block | self.mask_poly(b["poly"])
@@ -928,8 +938,13 @@ class World:
         ys, xs = np.nonzero(T[::9, ::9]); ys, xs = ys * 9, xs * 9
         keep = self.rng.random(len(ys)) < 0.55
         pts = [(x + self.rng.integers(-3, 4), y + self.rng.integers(-3, 4), self.rng.uniform(1.8, 3.2) * PPM) for x, y in zip(xs[keep], ys[keep])]
-        for x, y, r in pts: self.blob(x + r * .5, y + r * .5, r, COL["shadow"])
-        for x, y, r in pts: self.blob(x, y, r, COL["tree"], COL["tree2"], COL["tree3"])
+        if self.style.get("tiles"):                                   # brand kit sprites (tree crown / palm, per venue)
+            import tileworld
+            spr = self.style.get("tree_sprite", "tree-crown")
+            for x, y, r in sorted(pts, key=lambda p: p[1]): tileworld.stamp(A, spr, x, y)
+        else:
+            for x, y, r in pts: self.blob(x + r * .5, y + r * .5, r, COL["shadow"])
+            for x, y, r in pts: self.blob(x, y, r, COL["tree"], COL["tree2"], COL["tree3"])
 
     def to_art_dir(self, v):                          # world direction -> art direction
         return np.stack([v[..., 0], -v[..., 1]], -1)
