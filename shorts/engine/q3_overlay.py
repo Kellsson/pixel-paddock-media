@@ -172,17 +172,43 @@ def cam_target(t, group=5, area=FREE):
     """frame the leading `group` cars (default top 5 on the road) inside the free screen area"""
     tt = max(t, 0.0); cs = sorted(cars, key=lambda c: -dist(c, tt))[:group]
     ps = np.array([pose(c, tt)[0] for c in cs])
-    lo, hi = ps.min(0), ps.max(0); ctr = (lo + hi) / 2; ext = hi - lo
+    lo, hi = ps.min(0), ps.max(0); ext = hi - lo
+    ctr = 0.6 * ps[0] + 0.4 * (lo + hi) / 2 if group < len(cars) else (lo + hi) / 2   # lean towards the leader (ps[0])
     fh = area[1] - area[0]
     zoom = float(np.clip(min((W - 260) / (6.0 * max(ext[0], 1)), (fh - 260) / (6.0 * max(ext[1], 1))), 0.6, 3.5))   # close on the top 5
     dy = ((area[0] + area[1]) / 2 - H / 2) / (6.0 * zoom)
     return ctr + np.array([0.0, dy]), zoom
 
-def keep_in_view(cam, zoom, p, area=FREE, mx=110, my=120):
+def keep_in_view(cam, zoom, p, area=FREE, mx=260, my=330):
     """shift the camera so world point p (the leader) is safely inside the free area"""
     k = 6.0 * zoom; sx = W / 2 + (p[0] - cam[0]) * k; sy = H / 2 - (p[1] - cam[1]) * k
     dx = min(0, sx - mx) + max(0, sx - (W - mx)); dyp = min(0, sy - (area[0] + my)) + max(0, sy - (area[1] - my))
     return cam + np.array([dx / k, -dyp / k])
+
+# mini map: the whole track, half transparent, bottom right; a dot per car in team colour, leader in neon with a ring
+MM = 300; MMX, MMY = W - MM - 40, H - MM - 150
+def _mm_setup():
+    from PIL import ImageDraw
+    lo, hi = C.min(0), C.max(0); sc = (MM - 40) / max(hi - lo); off = (MM - (hi - lo) * sc) / 2
+    f = lambda p: (off[0] + (p[..., 0] - lo[0]) * sc, MM - off[1] - (p[..., 1] - lo[1]) * sc)
+    ov = Image.new("RGBA", (MM, MM), B["paper"] + (130,)); d = ImageDraw.Draw(ov)
+    x, y = f(C); pts = list(zip(x.tolist() + x[:1].tolist(), y.tolist() + y[:1].tolist()))
+    d.line(pts, fill=B["rule"] + (230,), width=11); d.line(pts, fill=B["ink"] + (200,), width=5)
+    sx, sy = f(C[0]); d.rectangle([sx - 3, sy - 9, sx + 3, sy + 9], fill=B["acc"] + (255,))
+    return ov, f
+MM_OV, MM_F = None, None
+def minimap(im, t):
+    global MM_OV, MM_F
+    if MM_OV is None: MM_OV, MM_F = _mm_setup()
+    from PIL import ImageDraw
+    im.paste(MM_OV, (MMX, MMY), MM_OV); d = ImageDraw.Draw(im)
+    lead = max(cars, key=lambda c: dist(c, t))
+    for c in reversed(cars):
+        x, y = MM_F(pose(c, t)[0]); x += MMX; y += MMY
+        if c is lead: continue
+        d.rectangle([x - 5, y - 5, x + 5, y + 5], fill=c["col"], outline=B["paper"])
+    x, y = MM_F(pose(lead, t)[0]); x += MMX; y += MMY
+    d.rectangle([x - 11, y - 11, x + 11, y + 11], outline=B["acc"], width=3); d.rectangle([x - 6, y - 6, x + 6, y + 6], fill=lead["col"], outline=B["paper"])
 
 def render(t, cam, zoom, frozen=False):
     im, org = world.frame(cam[0], cam[1], zoom)
@@ -196,6 +222,7 @@ def render(t, cam, zoom, frozen=False):
         ex = None if not frozen else ("POLE" if c is cars[0] else f"+{c['lap'] - cars[0]['lap']:.3f}")
         if 0 < x < W and FREE[0] < y < H - 120: label(im, x, y, c, below=i % 2 == 1, extra=ex)
     hud(im, tt, full=frozen)
+    minimap(im, tt)
     return im
 
 def brand_bg():
