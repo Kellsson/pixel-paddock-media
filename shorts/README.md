@@ -103,3 +103,10 @@ Quali duels
 - Mini track map stays. Real landmarks at real positions/scale (aligned GeoJSON).
 - Title: both cars in team colours with surnames, "VS" between them, no extra name box.
 - Freeze both cars when the first crosses the line, zoom in, show the gap to the loser.
+
+## Format: Top speeds (shorts/speeds/<year>/)
+- Engine: `engine/short_topspeed26.py` (longform framework, 9:16). Data scripts + method: `speeds/2026/method/`, sources: `speeds/2026/SOURCES.md`.
+- Countdown P10→P1, one entry per driver: rank, library car (scale 13), big km/h count-up, team-colour bar, first name small + surname big, team, flag + venue/session + source (CAR TELEMETRY / SPEED TRAP).
+- Finale: bar chart 340–365 km/h in team colours; solid = telemetry, striped = speed trap; axis labels every 10.
+- Values: all sessions, car_data validated (spike/frozen-feed filter) + st/i1/i2 traps. Always say where a value comes from.
+- Posted 9 Dec 2026, 18:00 (IG + YT). Next in series: top speed per track, fastest/slowest teams.
