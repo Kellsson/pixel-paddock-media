@@ -374,5 +374,13 @@
    }
   ],
   "note": "T13 dropped: its 300/200 m boards would stand before T12"
+ },
+ "render_style_flag": {
+  "bg_flag": "Mexico",
+  "bg_minimal": true,
+  "bg_flag_fade": [
+   6,
+   260
+  ]
  }
 }

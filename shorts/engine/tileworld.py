@@ -440,8 +440,18 @@ def draw(w, A, xx, yy):
                     v = Dc[max(0, cy - eh // 2):cy + eh // 2, max(0, cx - ew // 2):cx + ew // 2].min()
                     sc = (1000 if v > w.half + 12 else v) - np.hypot(cy - ny_ / 2, cx - nx_ / 2)      # clear of the track, then as central as possible
                     if sc > best: best, ctr = sc, (cy, cx)
-        F = FLG.world_flag(w.style["bg_flag"], nx_, ny_, w.style.get("bg_flag_mute", 0.5), w.style.get("bg_flag_dark", 0.78), ctr, sc_)
-        A[:] = np.repeat(np.repeat(F, FLAG_CELL, 0), FLAG_CELL, 1)[:H, :W].astype(np.uint8)
+        up = lambda F_: np.repeat(np.repeat(F_, FLAG_CELL, 0), FLAG_CELL, 1)[:H, :W]
+        fade = w.style.get("bg_flag_fade")                              # [near m, range m]: greyer close to the track (Marius 9 Dec)
+        if fade:
+            Ff = up(FLG.world_flag(w.style["bg_flag"], nx_, ny_, 0.3, 0.84, ctr, sc_))       # far: some colour
+            Fn = up(FLG.world_flag(w.style["bg_flag"], nx_, ny_, 0.95, 0.70, ctr, sc_))      # next to the track: almost grey
+            t = np.clip((w.D - (w.half + fade[0])) / fade[1], 0, 1); t = t * t * (3 - 2 * t)
+            bay = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]], float) / 16 - 0.5   # ordered pixel dither, 3 px blocks
+            B_ = np.tile(np.repeat(np.repeat(bay, 3, 0), 3, 1), (H // 12 + 1, W // 12 + 1))[:H, :W]
+            L = 4; q = np.clip(np.floor(t * L + 0.5 + B_), 0, L) / L
+            A[:] = (Fn + (Ff - Fn) * q[..., None]).astype(np.uint8)
+        else:
+            A[:] = up(FLG.world_flag(w.style["bg_flag"], nx_, ny_, w.style.get("bg_flag_mute", 0.5), w.style.get("bg_flag_dark", 0.78), ctr, sc_)).astype(np.uint8)
         sp = np.random.default_rng(4).random((H // 3 + 1, W // 3 + 1)) < 0.07          # fine speckle like the brand paper (a checker would read as a 'transparent' PNG grid)
         sp = np.repeat(np.repeat(sp, 3, 0), 3, 1)[:H, :W]; A[sp] = (A[sp] * 0.92).astype(np.uint8)
     else: texture(A, np.ones((H, W), bool), "grass-textured", xx, yy)         # brand kit rev 3: textured neon grass
