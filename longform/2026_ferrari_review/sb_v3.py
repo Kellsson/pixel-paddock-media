@@ -7,6 +7,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, "..", "..", "shorts", "engine"))
 import topview as TV
+import flags as FL
 from topview import text, text_w, panel, B
 OUT = os.path.join(HERE, "storyboard_v3"); os.makedirs(OUT, exist_ok=True)
 W, H = 1920, 1080
@@ -17,6 +18,13 @@ TEAM = {"Mercedes": (0, 215, 182), "Ferrari": (237, 17, 49), "Red Bull": (71, 12
 SHORT = {"Alpine F1 Team": "ALPINE", "RB F1 Team": "RACING BULLS", "Haas F1 Team": "HAAS", "Cadillac F1 Team": "CADILLAC",
          "Aston Martin": "ASTON MARTIN", "Red Bull": "RED BULL"}
 SEC = [(168, 85, 247), (57, 255, 20), (250, 204, 21), (56, 189, 248), (244, 63, 94)]
+J26 = "/home/claude/data/j26/"
+def _j(n): return json.load(open(J26 + n))["MRData"]
+COUNTRY = {r: _j(f"res_{r}.json")["RaceTable"]["Races"][0]["Circuit"]["Location"]["country"] for r in range(1, 24)}
+def flag_row(im, xs, y, scale=3, dim=()):
+    """small pixel flag for each round, centred on xs[r]"""
+    for r, x in xs.items():
+        f = FL.flag(COUNTRY[r], scale, dim=r in dim); im.paste(f, (int(x - f.width / 2), int(y)), f)
 HAMC = (250, 204, 21)                                    # Hamilton's colour in team-mate charts (Leclerc = Ferrari red)
 
 def bg():
@@ -196,7 +204,7 @@ def s06():
     g = DATA["quali_gaps"]; h = DATA["quali_h2h"]; med = DATA["quali_median_gap"]
     im, d = frame(6, "SAME CAR", "LECLERC VS HAMILTON: QUALIFYING GAP", "HAMILTON MINUS LECLERC, DEEPEST SESSION BOTH REACHED (Q3 / Q2), SECONDS",
                   f"DATA: JOLPICA QUALIFYING. {len(g)} OF 23 ROUNDS WITH A SHARED SESSION. BARS CLIPPED AT 0.5 S.")
-    X0, X1, Yz, sc = 260, 1380, 640, 520
+    X0, X1, Yz, sc = 260, 1380, 600, 480
     d.line([(X0, Yz), (X1, Yz)], fill=B["mute"], width=3)
     for v in (0.25, 0.5):
         for s_ in (1, -1): grid_y(d, X0, X1, Yz - s_ * v * sc); text(im, X0 - 20, Yz - s_ * v * sc - 12, f"{s_ * v:+.2f}", 2, B["mute"], "silk", anchor="r", shadow=None)
@@ -208,12 +216,14 @@ def s06():
         if abs(v) > 0.5:
             text(im, xx, Yz - vc * sc - 44, f"{v:+.2f}", 2, B["ink"], "silk", anchor="c", shadow=None)
             text(im, xx, Yz - vc * sc - 78, "BRAZIL (Q2)", 2, B["mute"], "silk", anchor="c", shadow=None)
+    have = {x["r"] for x in g}
+    flag_row(im, {r: X0 + (r - 0.5) * bw for r in range(1, 24)}, Yz + 0.5 * sc + 80, 3, dim=set(range(1, 24)) - have)
     text(im, X0 + 10, Yz - 0.5 * sc - 60, "LECLERC QUICKER", 2, TEAM["Ferrari"], "silk", shadow=None)
-    text(im, X0 + 10, Yz + 0.5 * sc + 30, "HAMILTON QUICKER", 2, HAMC, "silk", shadow=None)
+    text(im, X0 + 10, Yz + 0.5 * sc + 20, "HAMILTON QUICKER", 2, HAMC, "silk", shadow=None)
     yq = Yz - med * sc; d.line([(X0, yq), (X1, yq)], fill=B["acc"], width=3)
     _, cy, cw, ch_ = callout(im, 1440, 330, [f"{h['LEC']} - {h['HAM']}", "QUALI HEAD-TO-HEAD", "LECLERC - HAMILTON"], col=TEAM["Ferrari"])
-    _, cy2, cw2, ch2 = callout(im, 1440, 640, [f"{med:.3f} S", "MEDIAN GAP", "SAME CAR, SAME SESSION"])
-    arrow(d, 1440, cy2 + 50, X1 - 20, yq)
+    bx2, cy2, cw2, ch2 = callout(im, 1440, 660, [f"{med:.3f} S", "MEDIAN GAP", "SAME CAR, SAME SESSION"])
+    arrow(d, bx2 + 20, cy2, X1 - 10, yq + 8)
     return im
 
 # ---------------------------------------------------------------- 07 laps led
@@ -259,8 +269,46 @@ def s08():
     arrow(d, 1280, cy + 40, fx_ + 30, fy_ + 20, col=TEAM["Ferrari"])
     return im
 
-SCENES = dict(zip(["01_title", "02_lap1_places", "03_silverstone_start", "04_if_lap_n", "05_results", "06_teammates", "07_laps_led", "08_verdict"],
-                  [s01, s02, s03, s04, s05, s06, s07, s08]))
+# ---------------------------------------------------------------- 09 season points progression
+def s09():
+    im, d = frame(1, "THE SEASON", "CONSTRUCTORS' POINTS, ROUND BY ROUND", "CUMULATIVE POINTS AFTER EACH OF THE 23 ROUNDS, GRANDS PRIX + SPRINTS",
+                  "DATA: JOLPICA (FIA CLASSIFICATION). MATCHES THE FINAL FIA STANDINGS.")
+    cum, out = {}, []
+    for r in range(1, 24):
+        for f, k in ((f"res_{r}.json", "Results"), (f"spr_{r}.json", "SprintResults")):
+            Rr = _j(f)["RaceTable"]["Races"]
+            for x in (Rr[0].get(k, []) if Rr else []): c = x["Constructor"]["name"]; cum[c] = cum.get(c, 0) + float(x["points"])
+        out.append(dict(cum))
+    X0, X1, Y0, Y1 = 260, 1560, 290, 860
+    fx = lambda r: X0 + (r - 1) / 22 * (X1 - X0); fy = lambda v: Y1 - v / 800 * (Y1 - Y0)
+    for v in range(0, 801, 200): grid_y(d, X0, X1, fy(v)); text(im, X0 - 20, fy(v) - 12, str(v), 2, B["mute"], "silk", anchor="r", shadow=None)
+    flag_row(im, {r: fx(r) for r in range(1, 24)}, Y1 + 30, 3)
+    for r in (1, 6, 12, 18, 23): text(im, fx(r), Y1 + 72, f"R{r}", 2, B["mute"], "silk", anchor="c", shadow=None)
+    ends = []
+    for name in ("McLaren", "Red Bull", "Mercedes", "Ferrari"):
+        hl = name in ("Mercedes", "Ferrari"); col = TEAM[name] if hl else B["rule"]
+        pts = [(fx(r), fy(out[r - 1].get(name, 0))) for r in range(1, 24)]
+        d.line(pts, fill=col, width=7 if hl else 4)
+        if hl:
+            for p in pts: d.rectangle([p[0] - 5, p[1] - 5, p[0] + 5, p[1] + 5], fill=col)
+        ends.append((name, out[-1][name], pts[-1], hl))
+    ends.sort(key=lambda e: -e[1]); last = -99
+    for name, v, (x, y), hl in ends:                     # end labels, pushed apart so 485/484 do not collide
+        y = max(y, last + 34); last = y
+        text(im, x + 24, y - 12, f"{SHORT.get(name, name.upper())} {int(v)}", 3 if hl else 2, B["ink"] if hl else B["mute"], "silk", shadow=None)
+    for r in (7, 9):                                     # Ferrari wins: neon ring on the line
+        x, y = fx(r), fy(out[r - 1]["Ferrari"]); d.ellipse([x - 16, y - 16, x + 16, y + 16], outline=B["acc"], width=4)
+    _, cy, cw, ch_ = callout(im, 380, 300, ["2 WINS", "BARCELONA (R7) + SILVERSTONE (R9)"])
+    arrow(d, 380 + 200, cy + ch_, fx(7) - 6, fy(out[6]["Ferrari"]) - 24)
+    m, f = out[-1]["Mercedes"], out[-1]["Ferrari"]
+    xg = fx(23) - 30; d.line([(xg, fy(m)), (xg, fy(f))], fill=B["acc"], width=4)
+    for yy in (fy(m), fy(f)): d.line([(xg - 10, yy), (xg + 10, yy)], fill=B["acc"], width=4)
+    bx2, cy2, cw2, ch2 = callout(im, 1040, 690, [f"-{int(m - f)}", "FERRARI BEHIND MERCEDES", "AFTER 23 ROUNDS"], col=TEAM["Ferrari"])
+    arrow(d, bx2 + cw2 - 40, cy2, xg - 14, (fy(m) + fy(f)) / 2 + 30, col=TEAM["Ferrari"])
+    return im
+
+SCENES = dict(zip(["01_title", "09_season_points", "02_lap1_places", "03_silverstone_start", "04_if_lap_n", "05_results", "06_teammates", "07_laps_led", "08_verdict"],
+                  [s01, s09, s02, s03, s04, s05, s06, s07, s08]))
 if __name__ == "__main__":
     want = sys.argv[1:] or ["all"]
     for k, f in SCENES.items():

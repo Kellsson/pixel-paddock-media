@@ -1,6 +1,6 @@
 # Ferrari 2026 – season review (long-form storyboard)
 
-Working title: **FERRARI 2026: THE TURBO GAMBLE** – "won the start, lost the race". 16:9, ~10–11 min, English.
+Working title: **FERRARI 2026: THE TURBO GAMBLE** (format: "Ferrari's season in numbers") – "won the start, lost the race". 16:9, ~10–11 min, English.
 Status: **storyboard v3** (9 Dec 2026), final data after round 23 (Abu Dhabi, 6 Dec). No video yet.
 
 Stills v3: `storyboard_v3/01_title.png` … `08_verdict.png`, contact sheet `storyboard_v3/sheet.png`.
@@ -32,7 +32,16 @@ Chart style (all stills 1920x1080):
 | 7 | In front, no trophy | 8:45–9:45 | 07 | Chart: laps led, 122 hatched | "122 laps led, no win" |
 | 8 | Verdict | 9:45–10:30 | 08 | Chart: constructors' final | – |
 
+## Decisions (Marius, 9 Dec)
+- One hero chart per chapter; a top-view car animation only where it adds something – not for every chart.
+- Top-view scenes kept: race starts (Silverstone, Mexico, Brazil HAM P20 → P9), the two wins, **laps-led trail** (leading car paints a red trail for every Ferrari lap in front, counter runs to 194, the 122 without a win turn hatched).
+- Dropped: "lost by lap 4" replay on track, quali ghost lap (too long), calendar grid of 23 track outlines (the season points chart does that job).
+- Transitions: a car drives across the screen and pulls the next chart in.
+- Quali head-to-head builds up round by round: bars appear one by one, the 13–10 counter ticks up with them; small pixel flags of the race countries under each round (no logos, just flags; `shorts/engine/flags.py`).
+- Each chapter opens with its big number (+34, 4, 0.025 s, 122, 2, −191) counting up.
+
 ## Scenes
+- **09 Season points (chapter 1)** – cumulative constructors' points per round, Mercedes vs Ferrari coloured, Red Bull / McLaren muted, flags along the x axis, the two wins ringed. Callouts "2 wins" and "−191". Overlaps with 08 – the verdict can be this chart frozen at R23 instead of a separate bar chart.
 - **01 Title** – "FERRARI 2026 / THE TURBO GAMBLE", LEC + HAM top-view sprites, "Won the start. Lost the race."
 - **02 Lap 1: net places gained** – all 11 teams, diverging bars from zero. Callouts: Ferrari +34 (best of the top 4, gained places in each of the first 7 races); Mercedes −29.
 - **03 Silverstone start (top view)** – 12 s after the start, official order (OpenF1 /position): LEC P1 (from grid P2), HAM P2, ANT, RUS … Callout "LEC P2 > P1". Brake boards and corner tag in the Silverstone world.
