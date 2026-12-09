@@ -1,10 +1,11 @@
 import json,collections as C
+NR=len(__import__('json').load(open('/home/claude/data/j26/races.json'))['MRData']['RaceTable']['Races'])  # all rounds of the season
 D='/home/claude/data/j26/'
 def L(n): return json.load(open(D+n))['MRData']
 PTS=[25,18,15,12,10,8,6,4,2,1]
 FR=[0,0.02,0.1,0.25,0.5,0.75,0.9,1.0]
 curve={f:C.Counter() for f in FR}; led=C.Counter(); ledd=C.Counter(); tot=0; ferlead=[]
-for r in range(1,23):
+for r in range(1,NR+1):
     R=L(f'res_{r}.json')['RaceTable']['Races'][0]['Results']; tm={x['Driver']['driverId']:x['Constructor']['name'] for x in R}
     code={x['Driver']['driverId']:x['Driver']['code'] for x in R}
     laps=json.load(open(D+f'lapsall_{r}.json')); N=max(int(k) for k in laps)

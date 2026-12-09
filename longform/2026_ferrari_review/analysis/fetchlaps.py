@@ -1,6 +1,7 @@
 import json,time,urllib.request,pathlib
+NR=len(__import__('json').load(open('/home/claude/data/j26/races.json'))['MRData']['RaceTable']['Races'])  # all rounds of the season
 out=pathlib.Path('/home/claude/data/j26');B="https://api.jolpi.ca/ergast/f1/2026"
-for r in range(1,23):
+for r in range(1,NR+1):
     p=out/f'lapsall_{r}.json'
     if p.exists(): continue
     laps={}

@@ -1,4 +1,5 @@
 import json,time,urllib.request,pathlib,sys
+NR=len(__import__('json').load(open('/home/claude/data/j26/races.json'))['MRData']['RaceTable']['Races'])  # all rounds of the season
 out=pathlib.Path('/home/claude/data/j26');B="https://api.jolpi.ca/ergast/f1/2026"
 def get(path,name):
     p=out/name
@@ -9,7 +10,7 @@ def get(path,name):
     time.sleep(0.6)
 get("races.json?limit=30","races.json")
 get("driverstandings/1.json","ds.json")
-for r in range(1,23):
+for r in range(1,NR+1):
     get(f"{r}/results.json?limit=40",f"res_{r}.json")
     get(f"{r}/qualifying.json?limit=40",f"q_{r}.json")
     get(f"{r}/sprint.json?limit=40",f"spr_{r}.json")

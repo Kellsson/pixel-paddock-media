@@ -1,0 +1,1055 @@
+{
+ "rounds": [
+  {
+   "r": 1,
+   "name": "Australian",
+   "date": "2026-03-08"
+  },
+  {
+   "r": 2,
+   "name": "Chinese",
+   "date": "2026-03-15"
+  },
+  {
+   "r": 3,
+   "name": "Japanese",
+   "date": "2026-03-29"
+  },
+  {
+   "r": 4,
+   "name": "Miami",
+   "date": "2026-05-03"
+  },
+  {
+   "r": 5,
+   "name": "Canadian",
+   "date": "2026-05-24"
+  },
+  {
+   "r": 6,
+   "name": "Monaco",
+   "date": "2026-06-07"
+  },
+  {
+   "r": 7,
+   "name": "Barcelona",
+   "date": "2026-06-14"
+  },
+  {
+   "r": 8,
+   "name": "Austrian",
+   "date": "2026-06-28"
+  },
+  {
+   "r": 9,
+   "name": "British",
+   "date": "2026-07-05"
+  },
+  {
+   "r": 10,
+   "name": "Belgian",
+   "date": "2026-07-19"
+  },
+  {
+   "r": 11,
+   "name": "Hungarian",
+   "date": "2026-07-26"
+  },
+  {
+   "r": 12,
+   "name": "Dutch",
+   "date": "2026-08-23"
+  },
+  {
+   "r": 13,
+   "name": "Italian",
+   "date": "2026-09-06"
+  },
+  {
+   "r": 14,
+   "name": "Spanish",
+   "date": "2026-09-13"
+  },
+  {
+   "r": 15,
+   "name": "Azerbaijan",
+   "date": "2026-09-26"
+  },
+  {
+   "r": 16,
+   "name": "Bahrain in Malaysia",
+   "date": "2026-10-04"
+  },
+  {
+   "r": 17,
+   "name": "Singapore",
+   "date": "2026-10-11"
+  },
+  {
+   "r": 18,
+   "name": "United States",
+   "date": "2026-10-25"
+  },
+  {
+   "r": 19,
+   "name": "Mexico City",
+   "date": "2026-11-01"
+  },
+  {
+   "r": 20,
+   "name": "Brazilian",
+   "date": "2026-11-08"
+  },
+  {
+   "r": 21,
+   "name": "Las Vegas",
+   "date": "2026-11-22"
+  },
+  {
+   "r": 22,
+   "name": "Qatar",
+   "date": "2026-11-29"
+  },
+  {
+   "r": 23,
+   "name": "Abu Dhabi",
+   "date": "2026-12-06"
+  }
+ ],
+ "lap1_team": [
+  [
+   "Williams",
+   68
+  ],
+  [
+   "Aston Martin",
+   42
+  ],
+  [
+   "Ferrari",
+   34
+  ],
+  [
+   "Cadillac F1 Team",
+   32
+  ],
+  [
+   "Haas F1 Team",
+   27
+  ],
+  [
+   "Alpine F1 Team",
+   26
+  ],
+  [
+   "RB F1 Team",
+   12
+  ],
+  [
+   "McLaren",
+   -3
+  ],
+  [
+   "Red Bull",
+   -8
+  ],
+  [
+   "Mercedes",
+   -29
+  ],
+  [
+   "Audi",
+   -48
+  ]
+ ],
+ "ferrari_lap1": [
+  {
+   "r": 1,
+   "gain": 7,
+   "cars": [
+    [
+     "LEC",
+     4,
+     1
+    ],
+    [
+     "HAM",
+     7,
+     3
+    ]
+   ]
+  },
+  {
+   "r": 2,
+   "gain": 3,
+   "cars": [
+    [
+     "HAM",
+     3,
+     1
+    ],
+    [
+     "LEC",
+     4,
+     3
+    ]
+   ]
+  },
+  {
+   "r": 3,
+   "gain": 3,
+   "cars": [
+    [
+     "LEC",
+     4,
+     2
+    ],
+    [
+     "HAM",
+     6,
+     5
+    ]
+   ]
+  },
+  {
+   "r": 4,
+   "gain": 2,
+   "cars": [
+    [
+     "HAM",
+     6,
+     6
+    ],
+    [
+     "LEC",
+     3,
+     1
+    ]
+   ]
+  },
+  {
+   "r": 5,
+   "gain": 3,
+   "cars": [
+    [
+     "HAM",
+     5,
+     4
+    ],
+    [
+     "LEC",
+     8,
+     6
+    ]
+   ]
+  },
+  {
+   "r": 6,
+   "gain": 2,
+   "cars": [
+    [
+     "HAM",
+     3,
+     2
+    ],
+    [
+     "LEC",
+     4,
+     3
+    ]
+   ]
+  },
+  {
+   "r": 7,
+   "gain": 3,
+   "cars": [
+    [
+     "HAM",
+     2,
+     2
+    ],
+    [
+     "LEC",
+     10,
+     7
+    ]
+   ]
+  },
+  {
+   "r": 8,
+   "gain": 0,
+   "cars": [
+    [
+     "HAM",
+     3,
+     2
+    ],
+    [
+     "LEC",
+     2,
+     3
+    ]
+   ]
+  },
+  {
+   "r": 9,
+   "gain": 2,
+   "cars": [
+    [
+     "LEC",
+     2,
+     1
+    ],
+    [
+     "HAM",
+     3,
+     2
+    ]
+   ]
+  },
+  {
+   "r": 10,
+   "gain": 2,
+   "cars": [
+    [
+     "LEC",
+     4,
+     2
+    ],
+    [
+     "HAM",
+     5,
+     5
+    ]
+   ]
+  },
+  {
+   "r": 11,
+   "gain": -2,
+   "cars": [
+    [
+     "LEC",
+     2,
+     5
+    ],
+    [
+     "HAM",
+     5,
+     4
+    ]
+   ]
+  },
+  {
+   "r": 12,
+   "gain": 1,
+   "cars": [
+    [
+     "HAM",
+     5,
+     6
+    ],
+    [
+     "LEC",
+     6,
+     4
+    ]
+   ]
+  },
+  {
+   "r": 13,
+   "gain": -6,
+   "cars": [
+    [
+     "HAM",
+     4,
+     10
+    ],
+    [
+     "LEC",
+     3,
+     3
+    ]
+   ]
+  },
+  {
+   "r": 14,
+   "gain": 0,
+   "cars": [
+    [
+     "LEC",
+     5,
+     5
+    ],
+    [
+     "HAM",
+     4,
+     4
+    ]
+   ]
+  },
+  {
+   "r": 15,
+   "gain": -1,
+   "cars": [
+    [
+     "LEC",
+     2,
+     3
+    ],
+    [
+     "HAM",
+     6,
+     6
+    ]
+   ]
+  },
+  {
+   "r": 16,
+   "gain": 0,
+   "cars": [
+    [
+     "HAM",
+     2,
+     2
+    ],
+    [
+     "LEC",
+     4,
+     4
+    ]
+   ]
+  },
+  {
+   "r": 17,
+   "gain": 0,
+   "cars": [
+    [
+     "LEC",
+     2,
+     2
+    ],
+    [
+     "HAM",
+     3,
+     3
+    ]
+   ]
+  },
+  {
+   "r": 18,
+   "gain": 2,
+   "cars": [
+    [
+     "LEC",
+     4,
+     3
+    ],
+    [
+     "HAM",
+     5,
+     4
+    ]
+   ]
+  },
+  {
+   "r": 19,
+   "gain": 0,
+   "cars": [
+    [
+     "HAM",
+     1,
+     3
+    ],
+    [
+     "LEC",
+     3,
+     1
+    ]
+   ]
+  },
+  {
+   "r": 20,
+   "gain": 10,
+   "cars": [
+    [
+     "LEC",
+     14,
+     15
+    ],
+    [
+     "HAM",
+     20,
+     9
+    ]
+   ]
+  },
+  {
+   "r": 21,
+   "gain": 2,
+   "cars": [
+    [
+     "HAM",
+     11,
+     9
+    ],
+    [
+     "LEC",
+     10,
+     10
+    ]
+   ]
+  },
+  {
+   "r": 22,
+   "gain": 1,
+   "cars": [
+    [
+     "HAM",
+     9,
+     7
+    ],
+    [
+     "LEC",
+     7,
+     8
+    ]
+   ]
+  },
+  {
+   "r": 23,
+   "gain": 0,
+   "cars": [
+    [
+     "HAM",
+     6,
+     6
+    ],
+    [
+     "LEC",
+     8,
+     8
+    ]
+   ]
+  }
+ ],
+ "if_lap_N": {
+  "1": {
+   "Ferrari": 582,
+   "Mercedes": 631,
+   "Red Bull": 386,
+   "RB F1 Team": 125,
+   "McLaren": 437,
+   "Haas F1 Team": 11,
+   "Alpine F1 Team": 119,
+   "Aston Martin": 2,
+   "Williams": 10,
+   "Audi": 20
+  },
+  "2": {
+   "Mercedes": 648,
+   "Ferrari": 530,
+   "Red Bull": 382,
+   "RB F1 Team": 125,
+   "McLaren": 421,
+   "Haas F1 Team": 19,
+   "Alpine F1 Team": 113,
+   "Aston Martin": 17,
+   "Williams": 10,
+   "Audi": 48,
+   "Cadillac F1 Team": 10
+  },
+  "3": {
+   "Ferrari": 530,
+   "Mercedes": 686,
+   "Red Bull": 405,
+   "RB F1 Team": 139,
+   "McLaren": 386,
+   "Haas F1 Team": 21,
+   "Alpine F1 Team": 112,
+   "Audi": 19,
+   "Williams": 24,
+   "Aston Martin": 1
+  },
+  "4": {
+   "Ferrari": 515,
+   "Mercedes": 702,
+   "Red Bull": 406,
+   "RB F1 Team": 139,
+   "McLaren": 384,
+   "Haas F1 Team": 23,
+   "Alpine F1 Team": 112,
+   "Audi": 19,
+   "Williams": 22,
+   "Aston Martin": 1
+  },
+  "5": {
+   "Ferrari": 508,
+   "Mercedes": 703,
+   "Red Bull": 417,
+   "RB F1 Team": 129,
+   "McLaren": 382,
+   "Haas F1 Team": 26,
+   "Alpine F1 Team": 116,
+   "Audi": 21,
+   "Williams": 20,
+   "Aston Martin": 1
+  },
+  "6": {
+   "Ferrari": 512,
+   "Mercedes": 701,
+   "Red Bull": 423,
+   "RB F1 Team": 127,
+   "McLaren": 389,
+   "Haas F1 Team": 31,
+   "Alpine F1 Team": 104,
+   "Williams": 16,
+   "Audi": 20
+  },
+  "7": {
+   "Ferrari": 510,
+   "Mercedes": 709,
+   "Red Bull": 425,
+   "RB F1 Team": 118,
+   "McLaren": 393,
+   "Haas F1 Team": 32,
+   "Alpine F1 Team": 100,
+   "Williams": 17,
+   "Audi": 19
+  },
+  "8": {
+   "Ferrari": 511,
+   "Mercedes": 718,
+   "Red Bull": 428,
+   "RB F1 Team": 117,
+   "McLaren": 386,
+   "Haas F1 Team": 31,
+   "Alpine F1 Team": 98,
+   "Williams": 17,
+   "Audi": 17
+  },
+  "9": {
+   "Ferrari": 510,
+   "Mercedes": 714,
+   "Red Bull": 427,
+   "RB F1 Team": 114,
+   "McLaren": 395,
+   "Haas F1 Team": 32,
+   "Alpine F1 Team": 98,
+   "Audi": 16,
+   "Williams": 17
+  },
+  "10": {
+   "Ferrari": 513,
+   "Mercedes": 721,
+   "Red Bull": 425,
+   "RB F1 Team": 113,
+   "McLaren": 395,
+   "Haas F1 Team": 31,
+   "Alpine F1 Team": 93,
+   "Audi": 19,
+   "Williams": 13
+  },
+  "11": {
+   "Ferrari": 493,
+   "Mercedes": 725,
+   "RB F1 Team": 112,
+   "Red Bull": 425,
+   "Haas F1 Team": 40,
+   "Audi": 27,
+   "McLaren": 396,
+   "Williams": 14,
+   "Alpine F1 Team": 91
+  },
+  "12": {
+   "Ferrari": 520,
+   "Mercedes": 698,
+   "RB F1 Team": 120,
+   "Red Bull": 417,
+   "Haas F1 Team": 48,
+   "Audi": 27,
+   "McLaren": 384,
+   "Alpine F1 Team": 96,
+   "Williams": 13
+  },
+  "13": {
+   "Ferrari": 496,
+   "Mercedes": 692,
+   "RB F1 Team": 123,
+   "Red Bull": 430,
+   "Haas F1 Team": 42,
+   "Audi": 29,
+   "McLaren": 406,
+   "Alpine F1 Team": 96,
+   "Williams": 9
+  },
+  "14": {
+   "Ferrari": 500,
+   "Mercedes": 708,
+   "RB F1 Team": 124,
+   "Red Bull": 417,
+   "Haas F1 Team": 40,
+   "Audi": 24,
+   "McLaren": 405,
+   "Alpine F1 Team": 96,
+   "Williams": 9
+  },
+  "15": {
+   "Ferrari": 520,
+   "Mercedes": 713,
+   "RB F1 Team": 117,
+   "Red Bull": 397,
+   "Haas F1 Team": 39,
+   "Audi": 25,
+   "McLaren": 411,
+   "Alpine F1 Team": 93,
+   "Williams": 7,
+   "Aston Martin": 1
+  },
+  "16": {
+   "Ferrari": 508,
+   "Mercedes": 728,
+   "RB F1 Team": 109,
+   "Red Bull": 405,
+   "Haas F1 Team": 40,
+   "Audi": 25,
+   "McLaren": 408,
+   "Alpine F1 Team": 89,
+   "Williams": 7,
+   "Aston Martin": 4
+  },
+  "17": {
+   "Ferrari": 492,
+   "Mercedes": 726,
+   "RB F1 Team": 100,
+   "Red Bull": 436,
+   "Haas F1 Team": 40,
+   "Audi": 22,
+   "McLaren": 391,
+   "Alpine F1 Team": 97,
+   "Williams": 7,
+   "Aston Martin": 12
+  },
+  "18": {
+   "Ferrari": 490,
+   "Mercedes": 749,
+   "McLaren": 397,
+   "RB F1 Team": 96,
+   "Red Bull": 434,
+   "Haas F1 Team": 35,
+   "Audi": 27,
+   "Alpine F1 Team": 89,
+   "Williams": 6
+  },
+  "19": {
+   "Ferrari": 523,
+   "Mercedes": 725,
+   "McLaren": 406,
+   "RB F1 Team": 91,
+   "Red Bull": 418,
+   "Haas F1 Team": 36,
+   "Alpine F1 Team": 86,
+   "Audi": 29,
+   "Williams": 8,
+   "Aston Martin": 1
+  },
+  "20": {
+   "Ferrari": 544,
+   "Mercedes": 704,
+   "McLaren": 418,
+   "Red Bull": 412,
+   "RB F1 Team": 85,
+   "Haas F1 Team": 30,
+   "Audi": 30,
+   "Alpine F1 Team": 87,
+   "Williams": 11,
+   "Aston Martin": 2
+  },
+  "21": {
+   "Ferrari": 509,
+   "Mercedes": 709,
+   "McLaren": 429,
+   "Red Bull": 430,
+   "RB F1 Team": 83,
+   "Haas F1 Team": 30,
+   "Audi": 29,
+   "Alpine F1 Team": 87,
+   "Williams": 15,
+   "Aston Martin": 2
+  },
+  "22": {
+   "Ferrari": 505,
+   "Mercedes": 700,
+   "McLaren": 431,
+   "Red Bull": 439,
+   "RB F1 Team": 74,
+   "Haas F1 Team": 29,
+   "Audi": 33,
+   "Alpine F1 Team": 86,
+   "Williams": 21,
+   "Aston Martin": 5
+  },
+  "23": {
+   "Ferrari": 522,
+   "Mercedes": 675,
+   "McLaren": 452,
+   "Red Bull": 442,
+   "RB F1 Team": 68,
+   "Haas F1 Team": 27,
+   "Audi": 32,
+   "Alpine F1 Team": 81,
+   "Williams": 21,
+   "Aston Martin": 3
+  },
+  "24": {
+   "Ferrari": 519,
+   "Mercedes": 671,
+   "McLaren": 457,
+   "Red Bull": 451,
+   "RB F1 Team": 69,
+   "Haas F1 Team": 27,
+   "Audi": 31,
+   "Alpine F1 Team": 80,
+   "Williams": 16,
+   "Aston Martin": 2
+  },
+  "25": {
+   "Ferrari": 509,
+   "Mercedes": 665,
+   "McLaren": 466,
+   "Red Bull": 461,
+   "RB F1 Team": 67,
+   "Haas F1 Team": 27,
+   "Audi": 32,
+   "Alpine F1 Team": 79,
+   "Williams": 15,
+   "Aston Martin": 2
+  }
+ },
+ "real_gp_points": {
+  "Mercedes": 671,
+  "Ferrari": 484,
+  "McLaren": 430,
+  "Red Bull": 465,
+  "Haas F1 Team": 28,
+  "RB F1 Team": 108,
+  "Audi": 27,
+  "Alpine F1 Team": 87,
+  "Williams": 16,
+  "Aston Martin": 7
+ },
+ "laps_led": [
+  [
+   "Mercedes",
+   766
+  ],
+  [
+   "McLaren",
+   227
+  ],
+  [
+   "Red Bull",
+   198
+  ],
+  [
+   "Ferrari",
+   194
+  ],
+  [
+   "Alpine F1 Team",
+   1
+  ]
+ ],
+ "ferrari_led_by_round": {
+  "1": 26,
+  "2": 1,
+  "4": 11,
+  "7": 30,
+  "9": 42,
+  "10": 13,
+  "12": 9,
+  "14": 32,
+  "19": 27,
+  "22": 2,
+  "23": 1
+ },
+ "ferrari_led_no_win": 122,
+ "ferrari_wins": [
+  7,
+  9
+ ],
+ "quali_h2h": {
+  "LEC": 13,
+  "HAM": 10
+ },
+ "quali_gaps": [
+  {
+   "r": 1,
+   "session": "Q3",
+   "ham_minus_lec": 0.151
+  },
+  {
+   "r": 2,
+   "session": "Q3",
+   "ham_minus_lec": -0.013
+  },
+  {
+   "r": 3,
+   "session": "Q3",
+   "ham_minus_lec": 0.162
+  },
+  {
+   "r": 4,
+   "session": "Q3",
+   "ham_minus_lec": 0.176
+  },
+  {
+   "r": 5,
+   "session": "Q3",
+   "ham_minus_lec": -0.108
+  },
+  {
+   "r": 6,
+   "session": "Q3",
+   "ham_minus_lec": -0.072
+  },
+  {
+   "r": 7,
+   "session": "Q2",
+   "ham_minus_lec": 0.137
+  },
+  {
+   "r": 8,
+   "session": "Q3",
+   "ham_minus_lec": 0.059
+  },
+  {
+   "r": 9,
+   "session": "Q3",
+   "ham_minus_lec": 0.172
+  },
+  {
+   "r": 10,
+   "session": "Q3",
+   "ham_minus_lec": 0.002
+  },
+  {
+   "r": 11,
+   "session": "Q3",
+   "ham_minus_lec": -0.226
+  },
+  {
+   "r": 12,
+   "session": "Q3",
+   "ham_minus_lec": -0.064
+  },
+  {
+   "r": 13,
+   "session": "Q3",
+   "ham_minus_lec": 0.007
+  },
+  {
+   "r": 14,
+   "session": "Q3",
+   "ham_minus_lec": -0.006
+  },
+  {
+   "r": 15,
+   "session": "Q3",
+   "ham_minus_lec": 0.495
+  },
+  {
+   "r": 16,
+   "session": "Q3",
+   "ham_minus_lec": -0.238
+  },
+  {
+   "r": 17,
+   "session": "Q3",
+   "ham_minus_lec": 0.069
+  },
+  {
+   "r": 18,
+   "session": "Q3",
+   "ham_minus_lec": 0.044
+  },
+  {
+   "r": 19,
+   "session": "Q3",
+   "ham_minus_lec": -0.119
+  },
+  {
+   "r": 20,
+   "session": "Q2",
+   "ham_minus_lec": 1.919
+  },
+  {
+   "r": 21,
+   "session": "Q2",
+   "ham_minus_lec": 0.056
+  },
+  {
+   "r": 23,
+   "session": "Q3",
+   "ham_minus_lec": -0.165
+  }
+ ],
+ "quali_median_gap": 0.0255,
+ "constructors": [
+  [
+   "Mercedes",
+   736,
+   13
+  ],
+  [
+   "Ferrari",
+   545,
+   2
+  ],
+  [
+   "Red Bull",
+   485,
+   5
+  ],
+  [
+   "McLaren",
+   484,
+   3
+  ],
+  [
+   "RB F1 Team",
+   116,
+   0
+  ],
+  [
+   "Alpine F1 Team",
+   89,
+   0
+  ],
+  [
+   "Haas F1 Team",
+   32,
+   0
+  ],
+  [
+   "Audi",
+   29,
+   0
+  ],
+  [
+   "Williams",
+   16,
+   0
+  ],
+  [
+   "Aston Martin",
+   7,
+   0
+  ],
+  [
+   "Cadillac F1 Team",
+   0,
+   0
+  ]
+ ],
+ "constructors_round": 23
+}
