@@ -432,7 +432,7 @@ def draw(w, A, xx, yy):
         import flags as FLG
         nx_, ny_ = W // FLAG_CELL + 1, H // FLAG_CELL + 1; sc_ = w.style.get("bg_flag_emblem_scale", 1)
         ctr = None
-        if FLG.EMBLEM.get(w.style["bg_flag"]):                          # emblem where it is clearest of the track, inside the middle third
+        if w.style.get("bg_flag_emblem", True) and FLG.EMBLEM.get(w.style["bg_flag"]):                          # emblem where it is clearest of the track, inside the middle third
             em = FLG.EMBLEM[w.style["bg_flag"]]; eh, ew = len(em) * sc_, len(em[0]) * sc_
             Dc = w.D[::FLAG_CELL, ::FLAG_CELL]; best = -1e9
             for cy in range(eh // 2, ny_ - eh // 2):
@@ -442,7 +442,17 @@ def draw(w, A, xx, yy):
                     if sc > best: best, ctr = sc, (cy, cx)
         up = lambda F_: np.repeat(np.repeat(F_, FLAG_CELL, 0), FLAG_CELL, 1)[:H, :W]
         fade = w.style.get("bg_flag_fade")                              # [near m, range m]: greyer close to the track (Marius 9 Dec)
-        if fade:
+        rings = w.style.get("bg_flag_rings")                            # [halo m, ring m, n]: light halo round the track, then stepped pixel rings into the flag
+        emb = w.style.get("bg_flag_emblem", True)
+        if rings:
+            halo, ring, n = rings
+            Ff = up(FLG.world_flag(w.style["bg_flag"], nx_, ny_, 0.35, 0.84, ctr if emb else (-999, -999), sc_)).astype(float)
+            hc = np.array(w.style.get("bg_flag_halo", (196, 190, 176)), float)
+            Db = w.D[T // 2::T, T // 2::T]                                # distance per 3 m block -> blocky ring edges
+            lev = np.clip(np.ceil((Db - (w.half + halo)) / ring), 0, n) / n
+            q = np.repeat(np.repeat(lev, T, 0), T, 1)[:H, :W]
+            A[:] = (hc + (Ff - hc) * q[..., None]).astype(np.uint8)
+        elif fade:
             Ff = up(FLG.world_flag(w.style["bg_flag"], nx_, ny_, 0.3, 0.84, ctr, sc_))       # far: some colour
             Fn = up(FLG.world_flag(w.style["bg_flag"], nx_, ny_, 0.95, 0.70, ctr, sc_))      # next to the track: almost grey
             t = np.clip((w.D - (w.half + fade[0])) / fade[1], 0, 1); t = t * t * (3 - 2 * t)

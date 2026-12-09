@@ -378,9 +378,11 @@
  "render_style_flag": {
   "bg_flag": "Mexico",
   "bg_minimal": true,
-  "bg_flag_fade": [
-   6,
-   260
+  "bg_flag_emblem": false,
+  "bg_flag_rings": [
+   10,
+   18,
+   5
   ]
  }
 }
