@@ -231,10 +231,15 @@ class World:
                 for e in self.style["runoff_osm"]:
                     e = e if isinstance(e, dict) else dict(s=e[:2], max=e[2])
                     i0, i1 = np.searchsorted(cs_, e["s"][0]), np.searchsorted(cs_, e["s"][1])
-                    m_ = (S >= i0) & (S <= i1) & (D > self.half) & (D <= self.half + e["max"]) & ~green
+                    mx_ = e["max"]
+                    if isinstance(mx_, list):                                  # [[s, m], ...]: reach varies along the stretch
+                        prof = np.interp(cs_[np.minimum(S, len(cs_) - 1)], [p[0] for p in mx_], [p[1] for p in mx_]); mx_ = prof
+                    m_ = (S >= i0) & (S <= i1) & (D > self.half) & (D <= self.half + mx_) & ~green
                     if e.get("side") in ("left", "right"): m_ &= (side > 0) if e["side"] == "left" else (side < 0)
                     sm = int(e.get("smooth", 1.5) * PPM)                     # bigger = calmer outline
-                    m_ = ndi.binary_opening(ndi.binary_closing(m_, iterations=sm), iterations=sm) & (D > self.half) & ~green
+                    ed_ = ndi.distance_transform_edt                           # round closing + opening (no 45 deg stairs)
+                    m_ = ed_(ed_(~m_) <= sm) > sm; m_ = ed_(~(ed_(m_) > sm)) <= sm
+                    m_ &= (D > self.half) & ~green
                     lab_, n_ = ndi.label(m_); keep_ = np.unique(lab_[m_ & (D <= self.half + 2)])
                     m_ = np.isin(lab_, keep_[keep_ > 0]); osm_ro |= m_
                     if e.get("paint") == "all": self.osm_ro_paint |= m_
