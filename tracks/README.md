@@ -95,6 +95,7 @@ Instead of tracing OSM 1:1, the surroundings are built systematically (`shorts/e
 ## Flag background (Marius, 9–10 Dec 2026) – `render_style_flag` in track.json
 - Alternative look for the long-form video: muted pixel flag of the race country instead of grass, only what tells the story (track, pit lane, stands, big buildings, the kept stadium's field, water), no city / car parks / roads.
 - Keys: `bg_flag` (country, `shorts/engine/flags.py`; Brazil drawn at world scale: diamond, disc, band), `bg_minimal`, `bg_flag_emblem` (false = no emblem), `bg_flag_rings` [halo m, ring m, n] = light warm-grey halo round the track, then n stepped pixel rings (3 m blocks) into the flag colour, `bg_keep_trees_m` (trees within this distance; tree rows only where they run along the track, within 30°), `bg_keep_objects_m` (buildings / stands / water further away are dropped; stands inside the stadium whose field is kept stay).
+- Silverstone: Union Jack drawn at world scale (`flags._uk_world`, real 60x30 construction incl. the counterchanged red saltire).
 - Render: `render_style` updated with `render_style_flag` (see /home/claude/exp/flagexp2.py-style call: World(..., style=render_style | render_style_flag)).
 
 ## Interlagos (v1, 10 Dec 2026)

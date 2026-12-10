@@ -1,7 +1,8 @@
 # Ferrari 2026 – season in numbers (long-form storyboard v3)
 
 Working title: **FERRARI 2026: THE TURBO GAMBLE** – "won the start, lost the race". Format: Ferrari's season in numbers. 16:9, ~10 min, English.
-Status: storyboard v3 (9 Dec 2026), final data after round 23 (Abu Dhabi, 6 Dec). No video yet.
+Status: storyboard v3 (9 Dec 2026), final data after round 23 (Abu Dhabi, 6 Dec).
+Video: chapter 0 done (10 Dec) – `video/ch00_cold_open.py video <out>` → `video/out/ch00_cold_open.mp4` (29.6 s). Silverstone start on the UK flag background, both Ferraris past pole-sitter ANT by 11.3 s (official timing: LEC P1 at 11.0 s, HAM P2 at 11.3 s), freeze + callout, a Ferrari wipes to the title card that builds up; chiptune + blips (5 lights, lights out, freeze, title).
 
 Stills: `storyboard_v3/*.png`, contact sheet in video order `storyboard_v3/sheet.png`.
 Render: `python3 sb_v3.py [01 02 … | all]` (needs `analysis/data_v3.json` from `analysis/an5.py`; still 03 also needs the local OpenF1 Silverstone data).

@@ -23,7 +23,20 @@ RACES = {
                   objects=os.path.join(HERE, "..", "..", "tracks", "miami", "objects_osm.json"), half=7.0,
                   trackdb=os.path.join(HERE, "..", "..", "tracks", "miami"),
                   style=dict(limit_line=(200, 236, 242), verge=(74, 74, 82), wall=(204, 204, 204), kerb_a=(232, 120, 46), kerb_b=(240, 240, 236), tecpro=True)),
+    # British GP 2026 (session 11326), long-form cold open: both Ferraris past the pole-sitter by 11.3 s (official timing)
+    "gbr26": dict(dir="/home/claude/data/gbr26", name="BRITISH GP 2026", ref="LEC", pole="ANT",
+                  grid="ANT LEC HAM RUS HAD NOR VER PIA LIN LAW BOR HUL BEA SAI GAS ALB OCO BOT COL PER ALO STR".split(),
+                  check=[(11.0, ["LEC", "ANT"]), (11.5, ["LEC", "HAM", "ANT"]), (20.0, ["LEC", "HAM", "ANT"])],
+                  lap1=[("LEC", 1), ("HAM", 2)], T1=(-6.0, 12.0), biome="parking", pit_real=False,
+                  objects=os.path.join(HERE, "..", "..", "tracks", "silverstone", "objects_osm.json"),
+                  trackdb=os.path.join(HERE, "..", "..", "tracks", "silverstone"), flag=True),
 }
+for _k, _c in RACES.items():          # track database style (+ the flag background for the long-form) from track.json
+    if _c.get("trackdb") and "style" not in _c:
+        _tj = json.load(open(os.path.join(_c["trackdb"], "track.json")))
+        _st = dict(_tj["render_style"]); _st.update(_tj.get("render_style_flag", {}) if _c.get("flag") else {})
+        _c["style"] = {k: (tuple(v) if isinstance(v, list) and k not in ("corners", "brake_boards", "runoff_osm") else v) for k, v in _st.items()}
+        _c.setdefault("half", _tj.get("half", 7.0))
 KEY = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in RACES else "mia26"
 CFG = RACES[KEY]
 DATA = CFG["dir"]
@@ -159,7 +172,8 @@ def order(t):
     """tower order: official timing; cars without an update yet keep their grid order"""
     if t < 0.5: return sorted(cars, key=lambda c: c["grid"])
     return sorted(cars, key=lambda c: (off_pos(c["code"], t) or 99, c["grid"]))
-def track_order(t): return sorted(cars, key=lambda c: -state(c, t)[3])
+def on_track(c, t): return not (c["code"] in HIDE and np.interp(t, *HIDE[c["code"]]) > 0.5)     # pit-lane cars (e.g. a pit-lane start) do not count
+def track_order(t): return sorted([c for c in cars if on_track(c, t)], key=lambda c: -state(c, t)[3])
 
 # ---- HUD
 def lights(im, t):

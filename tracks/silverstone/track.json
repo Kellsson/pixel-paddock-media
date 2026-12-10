@@ -17,7 +17,7 @@
   "race_2026": 11326
  },
  "sources": [
-  "\u00a9 OpenStreetMap contributors (ODbL)",
+  "© OpenStreetMap contributors (ODbL)",
   "OpenF1 (CC BY-NC-SA, local only)",
   "Google Maps screenshots: style reference only, not drawn"
  ],
@@ -379,5 +379,17 @@
     "v_to": 105
    }
   ]
+ },
+ "render_style_flag": {
+  "bg_flag": "UK",
+  "bg_minimal": true,
+  "bg_flag_emblem": false,
+  "bg_flag_rings": [
+   10,
+   18,
+   5
+  ],
+  "bg_keep_trees_m": 50,
+  "bg_keep_objects_m": 95
  }
 }

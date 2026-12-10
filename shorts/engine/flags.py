@@ -97,7 +97,24 @@ def _brazil_world(nx, ny):
         y_, x_ = int(cy + np.sin(a_) * rr * 0.9), int(cx + np.cos(a_) * rr)
         if 0 <= y_ < ny and 0 <= x_ < nx and disc[y_, x_] and not band[y_, x_]: g[y_, x_] = (240, 236, 226)
     return g
-WORLD_FN = {"Brazil": _brazil_world}                    # flags whose shapes need the real grid (diamonds, discs)                 # the small design's emblem dot is replaced by the big emblem below
+def _uk_world(nx, ny):
+    """Union Jack at world scale (proportions of the 60x30 construction, stretched to the grid): navy field, white saltire with the
+    counterchanged red saltire, white cross 10/60, red cross 6/60"""
+    g = np.zeros((ny, nx, 3)); g[:] = (1, 33, 105)
+    yy, xx = np.mgrid[0:ny, 0:nx] + 0.5; u, v = xx / nx * 60, yy / ny * 30          # flag units
+    d1 = (u / 60 - v / 30) * np.hypot(60, 30) / np.sqrt(2) * np.sqrt(2) / 2           # distance-ish to the diagonals in flag units
+    k = np.hypot(60, 30)
+    da = np.abs(30 * u - 60 * v) / k; db = np.abs(30 * u + 60 * v - 1800) / k         # perpendicular distance to both diagonals
+    g[(da <= 3) | (db <= 3)] = (240, 236, 226)
+    upper = v < 15; left = u < 30
+    # red saltire, 2 units, offset (counterchanged): on the clockwise side of each diagonal arm
+    sa = (30 * u - 60 * v) / k; sb = (30 * u + 60 * v - 1800) / k
+    red = ((sa > 0) & (sa <= 2) & left) | ((sa < 0) & (sa >= -2) & ~left) | ((sb < 0) & (sb >= -2) & ~left) | ((sb > 0) & (sb <= 2) & left)
+    g[red] = (200, 16, 46)
+    g[(np.abs(u - 30) <= 5) | (np.abs(v - 15) <= 5)] = (240, 236, 226)
+    g[(np.abs(u - 30) <= 3) | (np.abs(v - 15) <= 3)] = (200, 16, 46)
+    return g
+WORLD_FN = {"Brazil": _brazil_world, "UK": _uk_world}                    # flags whose shapes need the real grid (diamonds, discs)                 # the small design's emblem dot is replaced by the big emblem below
 EMBLEM_PAL = {"B": (128, 84, 40), "b": (88, 56, 28), "Y": (230, 180, 40), "G": (46, 132, 64), "g": (30, 100, 48), "W": (60, 130, 200)}
 EMBLEM = {"Mexico": [                                     # eagle on a cactus, lake and wreath (simplified)
     "........................",
