@@ -315,7 +315,7 @@ def rect_building(w, b):
 FLAG_CELL = 36                                                   # 12 m flag pixels
 
 
-def minimal_objects(O, C=None, near=0):
+def minimal_objects(O, C=None, near=0, far=0):
     """bg_minimal: keep only what tells the story - track, pit lane, stands and big buildings (stadiums, paddock), water"""
     def area(p):
         P = np.array(p, float); return 0.5 * abs(np.dot(P[:, 0], np.roll(P[:, 1], 1)) - np.dot(P[:, 1], np.roll(P[:, 0], 1)))
@@ -327,17 +327,41 @@ def minimal_objects(O, C=None, near=0):
         from scipy.spatial import cKDTree
         kd = cKDTree(C)
         K["trees"] = [t for t in O["trees"] if kd.query(t["p"])[0] < near]
-        K["tree_rows"] = [dict(line=[p for p in r["line"] if kd.query(p)[0] < near]) for r in O["tree_rows"]]
-        K["tree_rows"] = [r for r in K["tree_rows"] if len(r["line"]) >= 2]
+        Tg = np.gradient(np.asarray(C, float), axis=0); Tg /= np.linalg.norm(Tg, axis=1)[:, None] + 1e-9
+        rows = []
+        for r in O["tree_rows"]:                                       # keep only stretches close to AND running along the track (no rows pointing away from it)
+            L = np.asarray(r["line"], float); pts = []
+            for a, b in zip(L[:-1], L[1:]):
+                n = max(1, int(np.hypot(*(b - a)) / 3)); d = (b - a) / (np.hypot(*(b - a)) + 1e-9)
+                for k in range(n): pts.append((a + (b - a) * k / n, d))
+            run = []
+            for p, d in pts + [(None, None)]:
+                ok = False
+                if p is not None:
+                    dist, j = kd.query(p); ok = dist < near and abs(float(d @ Tg[j])) > 0.87       # within ~30 deg of the track direction
+                if ok: run.append(p.tolist())
+                else:
+                    if len(run) >= 3: rows.append(dict(line=run))
+                    run = []
+        K["tree_rows"] = rows
         keep_near = ["trees", "tree_rows", "woods"]
     for k in ("parking", "naip_lots", "naip_plazas", "woods", "fields", "footways", "aisles", "trees", "tree_rows", "hedges", "roads", "grass", "raceways", "venues"):
         if k not in keep_near: K[k] = []
     K["buildings"] = [b for b in O["buildings"] if area(b["poly"]) > 2500 and not (b.get("kind") == "stadium_small" and area(b["poly"]) > 15000)]
+    if C is not None and far > 0:                                      # nothing far from the track (Marius 10 Dec)
+        from scipy.spatial import cKDTree
+        from matplotlib.path import Path as MPath
+        stad = [MPath(np.asarray(v["poly"], float)) for v in O.get("venues", []) if v.get("kind") == "stadium"]
+        stad = [m for m in stad if any(m.contains_point(np.asarray(p["poly"], float).mean(0)) for p in K["pitches"])]   # only the stadium whose field we keep
+        kd2 = cKDTree(C)
+        close = lambda p: kd2.query(np.asarray(p, float))[0].min() < far or any(m.contains_point(np.asarray(p, float).mean(0)) for m in stad)   # stands inside a stadium stay
+        for k in ("buildings", "grandstands", "bleachers", "water"):
+            K[k] = [o for o in K.get(k, []) if close(o["poly"])]
     return K
 
 
 def draw(w, A, xx, yy):
-    if w.style.get("bg_minimal"): w.obj = minimal_objects(w.obj, w.C, w.half + w.style.get("bg_keep_trees_m", 0))
+    if w.style.get("bg_minimal"): w.obj = minimal_objects(w.obj, w.C, w.half + w.style.get("bg_keep_trees_m", 0), w.style.get("bg_keep_objects_m", 0))
     O = w.obj; rng = np.random.default_rng(5)
     H, W = w.h, w.w; th, tw = H // T + 1, W // T + 1
     def tiles_of(m, thr=0.5):

@@ -384,6 +384,7 @@
    18,
    5
   ],
-  "bg_keep_trees_m": 50
+  "bg_keep_trees_m": 50,
+  "bg_keep_objects_m": 95
  }
 }
