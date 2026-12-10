@@ -112,6 +112,7 @@ Instead of tracing OSM 1:1, the surroundings are built systematically (`shorts/e
 - Pit lane = three OSM ways ("Entrada al Pit Lane", "Pit Lane", "Sortida del Pit Lane"); `render_style.pitlane` may now be a list of names.
 - **Run-off** (Marius: the most striking run-offs right, but simplified): OSM maps them as `natural=shingle`, today they are asphalt with a painted edge → `render_style.gravel_runoff` = true: every gravel polygon becomes run-off, joined to the track edge per area (`gravel_runoff_bridge` 18 m, so neighbouring run-offs never merge), round smoothing 6 m (`gravel_runoff_smooth`), teal band 4 m next to the track (`runoff_paint`, `runoff_paint_m`). Big ones: T1/T2, T4, T5, T7–T9, La Caixa (T10), stadium section.
 - Flag style: Spain (red–yellow–red, no coat of arms).
+- Fixes (10 Dec): pit lane was missing – style lists arrive as tuples in the renderer, now both work; the lane runs ~14 m from the centre line, so the full-width part starts at 0.85 × the 70th-percentile distance. Crescent run-off (curvature) gets the same round smoothing as the OSM areas, and the teal band runs along all run-off next to the track (no jagged notches where the two meet, teal at T1 too). Per-area bridging used the wrong label (some run-offs vanished) – fixed.
 
 ## Status
 | id | type | centre line | landcover | notes |

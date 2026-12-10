@@ -255,15 +255,18 @@ class World:
                 rb_ = int(self.style.get("gravel_runoff_bridge", 10) * PPM)      # join each area to the track edge (no strip of grass between)
                 trk_ = D <= self.half; g_ = np.zeros_like(grav)
                 lab_g, n_g = ndi.label(grav)
-                for sl_ in ndi.find_objects(lab_g):                       # per area, so two neighbouring run-offs never merge
+                for k_, sl_ in enumerate(ndi.find_objects(lab_g), 1):     # per area, so two neighbouring run-offs never merge
                     if sl_ is None: continue
-                    k_ = lab_g[sl_].max(); m0 = 3 * rb_
+                    m0 = 3 * rb_
                     ys_ = slice(max(0, sl_[0].start - m0), min(grav.shape[0], sl_[0].stop + m0)); xs_ = slice(max(0, sl_[1].start - m0), min(grav.shape[1], sl_[1].stop + m0))
                     cm_ = lab_g[ys_, xs_] == k_; tk_ = trk_[ys_, xs_]
                     gk = (ed_(ed_(~(cm_ | tk_)) <= rb_) > rb_) & ~tk_ & ndi.binary_dilation(cm_, iterations=rb_ + 2)
                     g_[ys_, xs_] |= gk
                 g_ = ed_(ed_(~g_) <= r_) > r_; g_ = ed_(~(ed_(g_) > r_)) <= r_
                 g_ &= D > self.half
+                rc_ = 4 * PPM                                                  # crescent run-off: round edges too (no jagged steps next to the OSM areas)
+                ro = ed_(~(ed_(ed_(ed_(~ro) <= rc_) > rc_) > rc_)) <= rc_
+                ro &= D > self.half
                 osm_ro = osm_ro | g_; ro |= g_; grav = np.zeros_like(grav)
             ro &= ~grav
             # concrete apron between track and gravel where the gap is narrow (as at Silverstone)
@@ -272,7 +275,8 @@ class World:
             apron &= ndi.binary_closing(grav | (D <= self.half), structure=np.ones((int(10 * PPM), int(10 * PPM)), bool))
             apron = ndi.binary_opening(apron, iterations=PPM)
             A[ro | sh_] = np.where((bay[ro | sh_] > 0.25)[:, None], self.style.get("runoff", (72, 72, 80)), self.style.get("runoff2", (78, 78, 86)))
-            pb = (ro | osm_ro) & ndi.binary_dilation(osm_ro, iterations=8 * PPM) & (D <= self.half + self.style.get("runoff_paint_m", 6))   # painted run-off next to the track (teal)
+            pb = (ro | osm_ro) & (D <= self.half + self.style.get("runoff_paint_m", 6))
+            if not self.style.get("gravel_runoff"): pb &= ndi.binary_dilation(osm_ro, iterations=8 * PPM)   # painted run-off next to the track (teal); Barcelona: all run-off
             pb |= getattr(self, "osm_ro_paint", np.zeros_like(D, bool))
             if self.style.get("runoff_paint") and pb.any():
                 A[pb] = np.where((bay[pb] > 0.3)[:, None], self.style["runoff_paint"], tuple(int(v * 0.92) for v in self.style["runoff_paint"]))
@@ -547,7 +551,7 @@ class World:
         Entry/exit: one 7 m lane from the track edge, white line on the track side, a wall nose where it leaves the track."""
         self.pit_mask = np.zeros((self.h, self.w), bool)
         want = self.style.get("pitlane")
-        lines = [np.array(pl["line"], float) for pl in self.obj.get("pitlane", []) if not want or pl.get("name") in (want if isinstance(want, list) else [want])]
+        lines = [np.array(pl["line"], float) for pl in self.obj.get("pitlane", []) if not want or pl.get("name") in (list(want) if isinstance(want, (list, tuple)) else [want])]
         merged = True                                                       # OSM may split the pit lane into several ways: chain them end to end
         while merged and len(lines) > 1:
             merged = False
@@ -568,7 +572,7 @@ class World:
             d, j = cKDTree(self.C).query(P); u = (P - self.C[j]) / np.maximum(d, 1e-6)[:, None]
             Wd = 12.0; inner = self.half + 3.2; full = inner + Wd / 2            # lane centre offset of the full-width part
             if d.min() > 30: continue                                         # a pit lane of another circuit on site (Interlagos karting)
-            n = len(P); ins = np.nonzero(d >= min(full, d.max() - 1.0))[0]          # pit lanes close to the track (Mexico ~15 m) still count
+            n = len(P); ins = np.nonzero(d >= min(full, d.max() - 1.0, 0.85 * np.percentile(d, 70)))[0]          # pit lanes close to the track (Mexico ~15 m) still count
             if len(ins) < 2: continue
             a, b = int(ins[0]), int(ins[-1])
             co = d.copy(); co[a:b + 1] = np.maximum(d[a:b + 1], full)
