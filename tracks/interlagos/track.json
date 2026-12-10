@@ -222,16 +222,17 @@
    }
   ],
   "runoff_osm": [
-   [
-    150,
-    780,
-    75
-   ],
-   [
-    3150,
-    3560,
-    60
-   ]
+   {
+    "s": [
+     200,
+     560
+    ],
+    "max": 34,
+    "side": "right",
+    "smooth": 5,
+    "paint": "all",
+    "note": "Senna S: painted run-off outside T1 incl. the Rolex pad"
+   }
   ],
   "runoff_paint": [
    44,

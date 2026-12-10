@@ -198,6 +198,26 @@ class World:
             wprof[wprof < 3] = 0
             ro = outer_turn & (D > self.half) & (D <= self.half + wprof[S])
             ro = ndi.binary_opening(ndi.binary_closing(ro, iterations=PPM), iterations=PPM) & (D > self.half)   # clean edges
+            # disused old track (obj["old_track"] polylines): one smooth band that peels off the track tangentially (Interlagos, Junção)
+            old_ms = []
+            for ol in self.obj.get("old_track", []):
+                L_ = np.asarray(ol["line"], float); Ct = np.asarray(self.C, float); n_c = len(Ct)
+                i_a = int(np.argmin(np.hypot(*(Ct - L_[0]).T))); i_b = int(np.argmin(np.hypot(*(Ct - L_[-1]).T)))
+                pre = Ct[[(i_a - k) % n_c for k in range(40, 0, -2)]]; post = Ct[[(i_b + k) % n_c for k in range(2, 42, 2)]]
+                L_ = np.vstack([pre, L_, post])
+                seg_ = np.hypot(*np.diff(L_, axis=0).T); cs2 = np.concatenate([[0], np.cumsum(seg_)])
+                u_ = np.arange(0, cs2[-1], 2.0); L_ = np.stack([np.interp(u_, cs2, L_[:, 0]), np.interp(u_, cs2, L_[:, 1])], 1)
+                L_ = np.stack([ndi.gaussian_filter1d(L_[:, 0], 6, mode="nearest"), ndi.gaussian_filter1d(L_[:, 1], 6, mode="nearest")], 1)   # calm curves
+                om = self.mask_line(L_, ol.get("width", 11.0)) & (D > self.half + 0.6)
+                old_ms.append(om)
+            if old_ms:                                                    # old track + the run-off it touches = one calm asphalt area (no slivers)
+                om_ = np.any(old_ms, 0); near_ = ndi.binary_dilation(om_, iterations=25 * PPM)
+                edt = ndi.distance_transform_edt
+                close_ = lambda m, r: edt(edt(~m) <= r) > r                    # round (disc) closing / opening - no 45 deg stairs
+                open_ = lambda m, r: edt(~(edt(m) > r)) <= r
+                U_ = close_(om_ | (ro & near_) | ((D <= self.half + 1) & near_), 10 * PPM) & (D > self.half)
+                U_ = open_(U_, 3 * PPM) | om_
+                ro &= ~U_; old_ms = [U_]
             # real run-off from OSM where it matters (render_style.runoff_osm = [[s0, s1, max m], ...]): everything near the track in
             # that stretch that is not mapped grass / wood / car park / building = asphalt (Interlagos: Senna S, old track at Junção)
             osm_ro = np.zeros_like(D, bool)
@@ -207,12 +227,17 @@ class World:
                 for g in self.obj.get("_green", self.obj.get("grass", []) + self.obj.get("woods", [])) + self.obj.get("_parking", self.obj.get("parking", [])):
                     green |= self.mask_poly(g["poly"])
                 green |= getattr(self, "bld_mask", np.zeros_like(D, bool))
-                for s0, s1, md in self.style["runoff_osm"]:
-                    i0, i1 = np.searchsorted(cs_, s0), np.searchsorted(cs_, s1)
-                    m_ = (S >= i0) & (S <= i1) & (D > self.half) & (D <= self.half + md) & ~green
-                    m_ = ndi.binary_opening(m_, iterations=int(1.5 * PPM))
+                self.osm_ro_paint = np.zeros_like(D, bool)
+                for e in self.style["runoff_osm"]:
+                    e = e if isinstance(e, dict) else dict(s=e[:2], max=e[2])
+                    i0, i1 = np.searchsorted(cs_, e["s"][0]), np.searchsorted(cs_, e["s"][1])
+                    m_ = (S >= i0) & (S <= i1) & (D > self.half) & (D <= self.half + e["max"]) & ~green
+                    if e.get("side") in ("left", "right"): m_ &= (side > 0) if e["side"] == "left" else (side < 0)
+                    sm = int(e.get("smooth", 1.5) * PPM)                     # bigger = calmer outline
+                    m_ = ndi.binary_opening(ndi.binary_closing(m_, iterations=sm), iterations=sm) & (D > self.half) & ~green
                     lab_, n_ = ndi.label(m_); keep_ = np.unique(lab_[m_ & (D <= self.half + 2)])
-                    osm_ro |= np.isin(lab_, keep_[keep_ > 0])
+                    m_ = np.isin(lab_, keep_[keep_ > 0]); osm_ro |= m_
+                    if e.get("paint") == "all": self.osm_ro_paint |= m_
                 ro |= osm_ro
             grav = np.zeros_like(D, bool)
             for g in self.obj.get("gravel", []):
@@ -228,6 +253,7 @@ class World:
             apron = ndi.binary_opening(apron, iterations=PPM)
             A[ro | sh_] = np.where((bay[ro | sh_] > 0.25)[:, None], self.style.get("runoff", (72, 72, 80)), self.style.get("runoff2", (78, 78, 86)))
             pb = osm_ro & (D <= self.half + self.style.get("runoff_paint_m", 6))         # painted run-off next to the track (Interlagos teal)
+            pb |= getattr(self, "osm_ro_paint", np.zeros_like(D, bool))
             if self.style.get("runoff_paint") and pb.any():
                 A[pb] = np.where((bay[pb] > 0.3)[:, None], self.style["runoff_paint"], tuple(int(v * 0.92) for v in self.style["runoff_paint"]))
             A[apron] = self.style.get("concrete", (188, 184, 176))
@@ -235,6 +261,11 @@ class World:
             A[grav] = np.where((bay[grav] > 0.5)[:, None], self.style.get("gravel", (204, 178, 128)), self.style.get("gravel2", (192, 166, 118)))
             A[grav & (((xx * 7 + yy * 13) % 23) == 0)] = self.style.get("gravel_dot", (176, 140, 80))     # pixel pebbles
             zone_extra = apron
+            for om in old_ms:
+                A[om] = self.style.get("old_track_col", self.style.get("runoff", (72, 72, 80)))
+                oe = om & ~ndi.binary_erosion(om, iterations=PPM) & (D > self.half + 2) & ~ndi.binary_dilation(ro, iterations=2)
+                A[oe] = self.style.get("old_track_edge", (150, 144, 130))
+                self.old_track_mask = om; zone_extra = zone_extra | om
             zone = ndi.binary_closing(ro | grav | sh_ | zone_extra, iterations=2 * PPM)
             dz = ndi.distance_transform_edt(~zone) / PPM
             arm = (dz > 0.8) & (dz <= 1.4) & (D < self.half + 70)
@@ -671,6 +702,8 @@ class World:
                     a = self.to_art(p0 + (p1 - p0) * u / max(L, 1e-6)); pts.append((a[0], a[1], rng.uniform(2.4, 3.2) * PPM))
         block = (self.D < self.half + 4) | self.pit_mask
         if getattr(self, "tree_block", None) is not None: block = block | self.tree_block
+        if getattr(self, "old_track_mask", None) is not None: block = block | ndi.binary_dilation(self.old_track_mask, iterations=4 * PPM)
+        if getattr(self, "runoff_zone", None) is not None: block = block | self.runoff_zone
         ok = lambda x, y: 0 <= int(y) < self.h and 0 <= int(x) < self.w and not block[int(y), int(x)]
         pts = [p for p in pts if ok(p[0], p[1])]
         if self.style.get("tiles"):                                   # brand kit sprites (tree crown / palm, per venue)
