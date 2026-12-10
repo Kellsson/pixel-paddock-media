@@ -102,6 +102,7 @@ Instead of tracing OSM 1:1, the surroundings are built systematically (`shorts/e
 - Corners: MultiViewer circuit 14. Brake boards from RUS's pole lap (Q, 86.745 s): T1, T4, T12 (T6/T8/T10 dropped – their boards would stand in the previous corner).
 - Pit lane: OSM has a karting pit lane with the same name → pit lanes never within 30 m of the GP track are skipped. Garages and boxes only on the longest straight stretch of the pit lane (the long curved exit along S do Senna is just a lane).
 - City fill: never inside the convex hull of the circuit (the infield had no venue polygon and filled with houses).
+- **Real run-off from OSM** (`render_style.runoff_osm` = [[s0, s1, max m], …], Marius 10 Dec): in those stretches everything near the track that OSM does not map as grass / wood / car park / building is asphalt run-off (connected to the track). Interlagos: Senna S (s 150–780, 75 m) – the big asphalt run-off outside T1/T2 with grass islands – and Junção (s 3150–3560, 60 m), which brings out the **old track** that runs on north from Junção and turns back west. `runoff_paint` (teal, 6 m next to the track) = the painted run-off.
 
 ## Status
 | id | type | centre line | landcover | notes |

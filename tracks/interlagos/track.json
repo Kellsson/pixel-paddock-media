@@ -220,7 +220,25 @@
     "v_from": 217,
     "v_to": 80
    }
-  ]
+  ],
+  "runoff_osm": [
+   [
+    150,
+    780,
+    75
+   ],
+   [
+    3150,
+    3560,
+    60
+   ]
+  ],
+  "runoff_paint": [
+   44,
+   132,
+   146
+  ],
+  "runoff_paint_m": 6
  },
  "corners": {
   "source": "MultiViewer circuit info (circuit 14, 2026), mapped to the master s",

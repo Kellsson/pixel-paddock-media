@@ -198,6 +198,22 @@ class World:
             wprof[wprof < 3] = 0
             ro = outer_turn & (D > self.half) & (D <= self.half + wprof[S])
             ro = ndi.binary_opening(ndi.binary_closing(ro, iterations=PPM), iterations=PPM) & (D > self.half)   # clean edges
+            # real run-off from OSM where it matters (render_style.runoff_osm = [[s0, s1, max m], ...]): everything near the track in
+            # that stretch that is not mapped grass / wood / car park / building = asphalt (Interlagos: Senna S, old track at Junção)
+            osm_ro = np.zeros_like(D, bool)
+            if self.style.get("runoff_osm"):
+                cs_ = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(self.C, axis=0).T))])
+                green = np.zeros_like(D, bool)
+                for g in self.obj.get("_green", self.obj.get("grass", []) + self.obj.get("woods", [])) + self.obj.get("_parking", self.obj.get("parking", [])):
+                    green |= self.mask_poly(g["poly"])
+                green |= getattr(self, "bld_mask", np.zeros_like(D, bool))
+                for s0, s1, md in self.style["runoff_osm"]:
+                    i0, i1 = np.searchsorted(cs_, s0), np.searchsorted(cs_, s1)
+                    m_ = (S >= i0) & (S <= i1) & (D > self.half) & (D <= self.half + md) & ~green
+                    m_ = ndi.binary_opening(m_, iterations=int(1.5 * PPM))
+                    lab_, n_ = ndi.label(m_); keep_ = np.unique(lab_[m_ & (D <= self.half + 2)])
+                    osm_ro |= np.isin(lab_, keep_[keep_ > 0])
+                ro |= osm_ro
             grav = np.zeros_like(D, bool)
             for g in self.obj.get("gravel", []):
                 m_ = self.mask_poly(g["poly"])
@@ -211,6 +227,9 @@ class World:
             apron &= ndi.binary_closing(grav | (D <= self.half), structure=np.ones((int(10 * PPM), int(10 * PPM)), bool))
             apron = ndi.binary_opening(apron, iterations=PPM)
             A[ro | sh_] = np.where((bay[ro | sh_] > 0.25)[:, None], self.style.get("runoff", (72, 72, 80)), self.style.get("runoff2", (78, 78, 86)))
+            pb = osm_ro & (D <= self.half + self.style.get("runoff_paint_m", 6))         # painted run-off next to the track (Interlagos teal)
+            if self.style.get("runoff_paint") and pb.any():
+                A[pb] = np.where((bay[pb] > 0.3)[:, None], self.style["runoff_paint"], tuple(int(v * 0.92) for v in self.style["runoff_paint"]))
             A[apron] = self.style.get("concrete", (188, 184, 176))
             A[apron & (((xx % (4 * PPM)) == 0) | ((yy % (4 * PPM)) == 0))] = self.style.get("concrete_j", (170, 166, 158))
             A[grav] = np.where((bay[grav] > 0.5)[:, None], self.style.get("gravel", (204, 178, 128)), self.style.get("gravel2", (192, 166, 118)))

@@ -322,6 +322,7 @@ def minimal_objects(O, C=None, near=0, far=0):
     K = dict(O)
     bb = [p for p in O["pitches"] if "baseball" in p.get("sport", "")]
     K["pitches"] = sorted(bb, key=lambda p: -area(p["poly"]))[:1]                    # the field inside the stadium
+    K["_green"] = list(O.get("grass", [])) + list(O.get("woods", [])); K["_parking"] = list(O.get("parking", []))   # for the OSM run-off (topview)
     keep_near = []
     if C is not None and near > 0:                                     # trees close to the track stay (Marius 9 Dec)
         from scipy.spatial import cKDTree
