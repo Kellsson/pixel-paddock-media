@@ -105,10 +105,19 @@ Instead of tracing OSM 1:1, the surroundings are built systematically (`shorts/e
 - **Real run-off from OSM** (`render_style.runoff_osm` = list of {s: [s0, s1], max: m, side: left/right, smooth: m, paint: "all"}, Marius 10 Dec): in that stretch everything near the track on that side that OSM does not map as grass / wood / car park / building is run-off, smoothed and connected to the track. Interlagos: only the painted (teal) run-off outside T1 incl. the Rolex pad (s 200–560, right side, reach profile 14 m on the straight → 34 m at T1 → 0 m after T2 so no lobes at the stand or behind T2, round smoothing 5 m, all painted) – a first version that took everything in the Senna S looked chaotic.
 - **Old track** (`objects_osm.json` → `old_track`, added by hand from OSM ways 138414982 + 138410295 – re-running osm_objects.py drops it, add it again): the pre-1990 layout that runs on north from Junção and turns back west. Drawn as one smooth band (2 m resampling + Gaussian, the first/last 40 m follow the track so it peels off tangentially); together with the run-off it touches it forms one calm asphalt area (round closing 10 m, no slivers, no crescent run-off on top). 189535481 next to it is the pit entry, not old track.
 
+## Barcelona-Catalunya (v1, 10 Dec 2026)
+- Master: the GP ways are unnamed → `osm_master.py` now also takes way ids as fit seeds (5th argument); seeds `831789327…831789336,831804327`, dropped alternatives `-921317984,-921317985,-921317986,-1560896067`; ICP 2.05 m, scale 0.999 → 4651 m (official 4657 m).
+- Data line: lap 2 of VER/NOR/LEC/HAM/RUS, Barcelona GP 2026 (session 11307) – local only. Start QC clean.
+- Corners: MultiViewer circuit 15. Brake boards from RUS's pole lap (Q, 74.679 s): T1, T5, T10 (T7 dropped – its boards would stand in T6).
+- Pit lane = three OSM ways ("Entrada al Pit Lane", "Pit Lane", "Sortida del Pit Lane"); `render_style.pitlane` may now be a list of names.
+- **Run-off** (Marius: the most striking run-offs right, but simplified): OSM maps them as `natural=shingle`, today they are asphalt with a painted edge → `render_style.gravel_runoff` = true: every gravel polygon becomes run-off, joined to the track edge per area (`gravel_runoff_bridge` 18 m, so neighbouring run-offs never merge), round smoothing 6 m (`gravel_runoff_smooth`), teal band 4 m next to the track (`runoff_paint`, `runoff_paint_m`). Big ones: T1/T2, T4, T5, T7–T9, La Caixa (T10), stadium section.
+- Flag style: Spain (red–yellow–red, no coat of arms).
+
 ## Status
 | id | type | centre line | landcover | notes |
 |---|---|---|---|---|
 | silverstone | permanent | ✔ (OSM, British GP 2026) | tile world v1 | OSM only; Google screenshots = style reference |
 | mexico | permanent | ✔ (OSM, Mexico City GP 2026) | tile world v1 + city fill | OSM only; Google screenshots = style reference |
 | interlagos | permanent | ✔ (OSM, São Paulo GP 2026) | tile world v1 + city fill + flag style | OSM only; Google screenshots = style reference |
+| barcelona | permanent | ✔ (OSM, Barcelona GP 2026) | tile world v1 + flag style, gravel → run-off | OSM only; Google screenshots = style reference |
 | miami | temporary | ✔ (Miami 2026) | ✔ objects from NAIP | imagery: USDA NAIP (public domain, credit "USDA NAIP") |
