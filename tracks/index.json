@@ -15,6 +15,10 @@
   {
    "id": "interlagos",
    "status": "tile world (v1)"
+  },
+  {
+   "id": "barcelona",
+   "status": "tile world (v1)"
   }
  ]
 }

@@ -21,7 +21,7 @@ def dens(seq, step=2.0):
         n = max(1, int(np.hypot(*(b - a)) / step)); out += [a + (b - a) * k / n for k in range(n)]
     return np.array(out + [seq[-1]])
 FIT = set(sys.argv[5].split(',')) if len(sys.argv) > 5 else None
-src = np.vstack([dens(P([nodes[n] for n in nd])) for _, nd, nm in rw if FIT is None or nm in FIT])
+src = np.vstack([dens(P([nodes[n] for n in nd])) for wid_, nd, nm in rw if FIT is None or nm in FIT or wid_ in FIT])
 def icp(q0, iters=60, scale=False):
     q = q0.copy(); M = np.eye(3)
     for it in range(iters):
