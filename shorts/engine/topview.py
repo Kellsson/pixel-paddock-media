@@ -577,7 +577,9 @@ class World:
             a, b = int(ins[0]), int(ins[-1])
             co = d.copy(); co[a:b + 1] = np.maximum(d[a:b + 1], full)
             Q = self.C[j] + u * co[:, None]
-            Q[a:b + 1] = np.stack([ndi.gaussian_filter1d(Q[a:b + 1, k], 6, mode="nearest") for k in (0, 1)], 1)
+            co = ndi.gaussian_filter1d(co, 10, mode="nearest")                    # offset changes gently: smooth entry / exit, no kinks
+            Q = self.C[j] + u * co[:, None]
+            Q = np.stack([ndi.gaussian_filter1d(Q[:, k], 8, mode="nearest") for k in (0, 1)], 1)
             T_ = np.gradient(Q, axis=0); T_ /= np.linalg.norm(T_, axis=1)[:, None]; N_ = np.stack([-T_[:, 1], T_[:, 0]], 1)
             side = np.sign((N_ * u).sum(1)); side = 1.0 if np.median(side[a:b]) > 0 else -1.0     # +side = away from the track
             def band(o0, o1, i0, i1):
@@ -596,29 +598,37 @@ class World:
             mouth = (lane_e | main) & (self.D > self.half - 0.8) & ~out          # entry/exit open into the track: no white line in between
             A[mouth] = asph
             self.pit_mask |= ndi.binary_dilation(lane, iterations=int(2 * PPM))
+            away = self.D > self.half + 3.0                                      # lane lines stop before the track: no stray ticks at the mouth
             for i0, i1 in ((0, a + 1), (b, n)):
-                ln2 = band(Wd / 2 - 0.3, Wd / 2, i0, i1) & out; A[ln2] = white
+                ln2 = band(Wd / 2 - 0.3, Wd / 2, i0, i1) & away; A[ln2] = white
             A[band(-Wd / 2, -Wd / 2 + 0.3, a, b + 1) & out] = white
             A[band(Wd / 2 - 0.3, Wd / 2, a, b + 1) & out] = white
             # wall nose: between lane and track, from where they split until the main part (track wall continues as pit wall)
             gap = np.zeros_like(lane)
             for i0, i1 in ((0, a + 1), (b, n)):
                 g_ = band(-Wd / 2 - 1.1, -Wd / 2, i0, i1) & (self.D > self.half + 2.6); gap |= g_
+            gap = ndi.binary_opening(gap, iterations=PPM)                        # no slivers / specks of wall
+            lg_, ng_ = ndi.label(gap)
+            if ng_:
+                sz_ = ndi.sum(gap, lg_, range(1, ng_ + 1)); gap = np.isin(lg_, 1 + np.nonzero(sz_ >= 60 * PPM * PPM)[0])
             A[gap] = self.style.get("wall", COL["wall"])
             hd = np.degrees(np.arctan2(*np.diff(P, axis=0)[:, ::-1].T)); ra, rb, i0_ = a, a, a      # garages / boxes only on the longest straight stretch
             for i_ in range(a, b):                                                    # (Interlagos: the long curved pit exit is just a lane)
                 if abs((hd[min(i_, len(hd) - 1)] - hd[min(i0_, len(hd) - 1)] + 180) % 360 - 180) > 8: i0_ = i_
                 if i_ - i0_ > rb - ra: ra, rb = i0_, i_
             L = rb - ra; ia, ib = ra + int(L * 0.06), rb - int(L * 0.06)
-            A[band(Wd / 2 - 5.2, Wd / 2 - 4.9, ia, ib) & out] = white              # working-lane line
-            for k in range(ia, ib - 8, 10):                                           # pit boxes (white T)
-                A[band(Wd / 2 - 4.9, Wd / 2, k, k + 1) & out] = white
+            nb = self.style.get("pit_boxes", 11); Lb = (ib - ia) / nb               # one box per team (11 in 2026), clearly separated
+            boxes = [(int(ia + k * Lb + 0.14 * Lb), int(ia + (k + 1) * Lb - 0.14 * Lb)) for k in range(nb)]
+            for b0, b1 in boxes:
+                A[band(Wd / 2 - 5.2, Wd / 2 - 4.9, b0, b1 + 1) & out] = white          # front line of the box
+                for e_ in (b0, b1): A[band(Wd / 2 - 5.2, Wd / 2, e_, e_ + 1) & out] = white   # side lines
             # garages behind the working lane, only where no OSM building is (that building is the pit building)
             gar = band(Wd / 2, Wd / 2 + 14, ia, ib) & out & ~getattr(self, "bld_mask", np.zeros_like(lane))
             o = int(3 * PPM); sh = np.zeros_like(gar); sh[o:, o:] = gar[:-o, :-o]; sel = sh & ~gar & ~lane
             A[sel] = (np.asarray(A[sel], float) * 0.55).astype(np.uint8)
             A[gar] = (196, 198, 208); self.pit_mask |= ndi.binary_dilation(gar, iterations=int(3 * PPM))
-            for k in range(ia, ib, 10): A[band(Wd / 2, Wd / 2 + 14, k, k + 1) & gar] = (168, 170, 182)
+            for k in range(nb + 1):                                                   # garage dividers between the 11 team garages
+                e_ = int(ia + k * Lb); A[band(Wd / 2, Wd / 2 + 14, max(e_ - 1, 0), e_ + 1) & gar] = (150, 152, 164)
 
     def mask_any_lines(self, items, width):
         m = np.zeros((self.h, self.w), bool)
