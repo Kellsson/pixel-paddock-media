@@ -448,6 +448,8 @@ def draw(w, A, xx, yy):
     if w.style.get("city") and not w.style.get("bg_minimal"):
         ven = np.zeros((H, W), bool)
         for v in O.get("venues", []): ven |= w.mask_poly(v["poly"])
+        from scipy.spatial import ConvexHull
+        hc = np.asarray(w.C, float); ven |= w.mask_poly(hc[ConvexHull(hc).vertices].tolist())     # never city inside the circuit (Interlagos infield)
         free = ~tiles_of(ven, 0.2) & ~tiles_of(water | st_m | pitch_m | pit_zone | race_m | gst_m | (w.D < w.half + 40) | wood | field | meadow | park, 0.02)
         free = ndi.binary_opening(free, structure=np.ones((4, 4), bool))
         cls[free] = CITY
@@ -482,7 +484,7 @@ def draw(w, A, xx, yy):
             hc = np.array(w.style.get("bg_flag_halo", (196, 190, 176)), float)
             Db = w.D[T // 2::T, T // 2::T]                                # distance per 3 m block -> blocky ring edges
             lev = np.clip(np.ceil((Db - (w.half + halo)) / ring), 0, n) / n
-            q = np.repeat(np.repeat(lev, T, 0), T, 1)[:H, :W]
+            q = np.repeat(np.repeat(lev, T, 0), T, 1); q = np.pad(q, ((0, max(0, H - q.shape[0])), (0, max(0, W - q.shape[1]))), mode="edge")[:H, :W]
             A[:] = (hc + (Ff - hc) * q[..., None]).astype(np.uint8)
         elif fade:
             Ff = up(FLG.world_flag(w.style["bg_flag"], nx_, ny_, 0.3, 0.84, ctr, sc_))       # far: some colour

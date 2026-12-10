@@ -78,7 +78,26 @@ if __name__ == "__main__":
 
 
 # ---- large flags as a world background (track maps): stripes from the 12x8 design, plus a pixel emblem where the flag has one ----
-WORLD = {"Mexico": lambda: _v(G, Wh, R)}                 # the small design's emblem dot is replaced by the big emblem below
+WORLD = {"Mexico": lambda: _v(G, Wh, R)}
+
+
+def _brazil_world(nx, ny):
+    """Brazil at world scale: green, yellow diamond (vertices 1.7/20 of the width and height from the edges), blue disc with a white band and a few stars"""
+    g = np.zeros((ny, nx, 3)); g[:] = (0, 156, 59)
+    yy, xx = np.mgrid[0:ny, 0:nx] + 0.5; cx, cy = nx / 2, ny / 2
+    mx, my = nx * 1.7 / 20, ny * 1.7 / 14
+    g[np.abs(xx - cx) / (cx - mx) + np.abs(yy - cy) / (cy - my) <= 1] = (255, 223, 0)
+    r = min(nx, ny) * 3.5 / 14; d = np.hypot(xx - cx, yy - cy); disc = d <= r
+    g[disc] = (0, 39, 118)
+    band = disc & (np.abs(np.hypot(xx - (cx - 2 * r), yy - (cy + 4.2 * r)) - 4.6 * r) <= max(0.6, r * 0.1))   # the motto band (no text)
+    g[band] = (240, 236, 226)
+    rng = np.random.default_rng(1)
+    for _ in range(int(r * 1.2)):
+        a_, rr = rng.random() * np.pi + 0.1, (0.3 + 0.6 * rng.random()) * r
+        y_, x_ = int(cy + np.sin(a_) * rr * 0.9), int(cx + np.cos(a_) * rr)
+        if 0 <= y_ < ny and 0 <= x_ < nx and disc[y_, x_] and not band[y_, x_]: g[y_, x_] = (240, 236, 226)
+    return g
+WORLD_FN = {"Brazil": _brazil_world}                    # flags whose shapes need the real grid (diamonds, discs)                 # the small design's emblem dot is replaced by the big emblem below
 EMBLEM_PAL = {"B": (128, 84, 40), "b": (88, 56, 28), "Y": (230, 180, 40), "G": (46, 132, 64), "g": (30, 100, 48), "W": (60, 130, 200)}
 EMBLEM = {"Mexico": [                                     # eagle on a cactus, lake and wreath (simplified)
     "........................",
@@ -110,9 +129,11 @@ def mute(c, k=0.5, dark=0.78):
 
 def world_flag(country, nx, ny, k=0.5, dark=0.78, centre=None, scale=1):
     """flag on a grid of nx x ny cells (RGB float, muted). Stripes stretch to the whole grid; the emblem keeps square cells, centred."""
-    base = (WORLD.get(country) or DESIGNS.get(country, lambda: _h((90, 84, 72))))()
-    yi = np.minimum((np.arange(ny) * 8 / ny).astype(int), 7); xi = np.minimum((np.arange(nx) * 12 / nx).astype(int), 11)
-    g = base[yi][:, xi].astype(float)
+    if country in WORLD_FN: g = WORLD_FN[country](nx, ny).astype(float)
+    else:
+        base = (WORLD.get(country) or DESIGNS.get(country, lambda: _h((90, 84, 72))))()
+        yi = np.minimum((np.arange(ny) * 8 / ny).astype(int), 7); xi = np.minimum((np.arange(nx) * 12 / nx).astype(int), 11)
+        g = base[yi][:, xi].astype(float)
     em = EMBLEM.get(country)
     if em:
         em = [''.join(ch * scale for ch in row) for row in em for _ in range(scale)]

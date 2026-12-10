@@ -91,9 +91,22 @@ Instead of tracing OSM 1:1, the surroundings are built systematically (`shorts/e
 - Pit lane: OSM splits it into two ways → chained end to end; it runs only ~15 m from the centre line, so the full-width part now starts at `min(12 m lane offset, max distance − 1 m)`.
 - The dry "Lago Artificial" is tagged `removed:natural=water` → not drawn as water.
 
+## Flag background (Marius, 9–10 Dec 2026) – `render_style_flag` in track.json
+- Alternative look for the long-form video: muted pixel flag of the race country instead of grass, only what tells the story (track, pit lane, stands, big buildings, the kept stadium's field, water), no city / car parks / roads.
+- Keys: `bg_flag` (country, `shorts/engine/flags.py`; Brazil drawn at world scale: diamond, disc, band), `bg_minimal`, `bg_flag_emblem` (false = no emblem), `bg_flag_rings` [halo m, ring m, n] = light warm-grey halo round the track, then n stepped pixel rings (3 m blocks) into the flag colour, `bg_keep_trees_m` (trees within this distance; tree rows only where they run along the track, within 30°), `bg_keep_objects_m` (buildings / stands / water further away are dropped; stands inside the stadium whose field is kept stay).
+- Render: `render_style` updated with `render_style_flag` (see /home/claude/exp/flagexp2.py-style call: World(..., style=render_style | render_style_flag)).
+
+## Interlagos (v1, 10 Dec 2026)
+- Master: OSM raceway ways by corner name (`"S do Senna,Curva do Sol,Reta Oposta,Descida do Lago,Ferradura,Curva do Laranjinha,Pinherinho,Bico de Pato,Mergulho,Junção,Subida dos Boxes,Café,Arquibancadas,Esse"`) + force-kept unnamed pieces `+138567002,+189535472,+138567234,+138567241` (main straight and three links with a constant 9–11 m offset to the racing line); ICP 1.85 m, scale 0.993 → 4271 m (official 4309 m, −0.9 %).
+- Data line: lap 2 of VER/NOR/LEC/HAM/RUS, São Paulo GP 2026 (session 11412) – local only. Start QC clean (BOT pit-lane start).
+- Corners: MultiViewer circuit 14. Brake boards from RUS's pole lap (Q, 86.745 s): T1, T4, T12 (T6/T8/T10 dropped – their boards would stand in the previous corner).
+- Pit lane: OSM has a karting pit lane with the same name → pit lanes never within 30 m of the GP track are skipped. Garages and boxes only on the longest straight stretch of the pit lane (the long curved exit along S do Senna is just a lane).
+- City fill: never inside the convex hull of the circuit (the infield had no venue polygon and filled with houses).
+
 ## Status
 | id | type | centre line | landcover | notes |
 |---|---|---|---|---|
 | silverstone | permanent | ✔ (OSM, British GP 2026) | tile world v1 | OSM only; Google screenshots = style reference |
 | mexico | permanent | ✔ (OSM, Mexico City GP 2026) | tile world v1 + city fill | OSM only; Google screenshots = style reference |
+| interlagos | permanent | ✔ (OSM, São Paulo GP 2026) | tile world v1 + city fill + flag style | OSM only; Google screenshots = style reference |
 | miami | temporary | ✔ (Miami 2026) | ✔ objects from NAIP | imagery: USDA NAIP (public domain, credit "USDA NAIP") |

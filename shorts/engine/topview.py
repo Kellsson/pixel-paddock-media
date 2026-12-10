@@ -497,6 +497,7 @@ class World:
             s_ = np.arange(0, cum[-1], 1.0); P = np.stack([np.interp(s_, cum, P[:, k]) for k in (0, 1)], 1)
             d, j = cKDTree(self.C).query(P); u = (P - self.C[j]) / np.maximum(d, 1e-6)[:, None]
             Wd = 12.0; inner = self.half + 3.2; full = inner + Wd / 2            # lane centre offset of the full-width part
+            if d.min() > 30: continue                                         # a pit lane of another circuit on site (Interlagos karting)
             n = len(P); ins = np.nonzero(d >= min(full, d.max() - 1.0))[0]          # pit lanes close to the track (Mexico ~15 m) still count
             if len(ins) < 2: continue
             a, b = int(ins[0]), int(ins[-1])
@@ -530,7 +531,11 @@ class World:
             for i0, i1 in ((0, a + 1), (b, n)):
                 g_ = band(-Wd / 2 - 1.1, -Wd / 2, i0, i1) & (self.D > self.half + 2.6); gap |= g_
             A[gap] = self.style.get("wall", COL["wall"])
-            L = b - a; ia, ib = a + int(L * 0.1), b - int(L * 0.1)
+            hd = np.degrees(np.arctan2(*np.diff(P, axis=0)[:, ::-1].T)); ra, rb, i0_ = a, a, a      # garages / boxes only on the longest straight stretch
+            for i_ in range(a, b):                                                    # (Interlagos: the long curved pit exit is just a lane)
+                if abs((hd[min(i_, len(hd) - 1)] - hd[min(i0_, len(hd) - 1)] + 180) % 360 - 180) > 8: i0_ = i_
+                if i_ - i0_ > rb - ra: ra, rb = i0_, i_
+            L = rb - ra; ia, ib = ra + int(L * 0.06), rb - int(L * 0.06)
             A[band(Wd / 2 - 5.2, Wd / 2 - 4.9, ia, ib) & out] = white              # working-lane line
             for k in range(ia, ib - 8, 10):                                           # pit boxes (white T)
                 A[band(Wd / 2 - 4.9, Wd / 2, k, k + 1) & out] = white
