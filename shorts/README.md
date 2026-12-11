@@ -84,6 +84,8 @@ Brand and layout
 - Everything on-brand and recognisable across Instagram and YouTube: Pixel Paddock palette, speckled paper background, Press Start 2P / Silkscreen at full resolution.
 - Title cards: format name big ("F1 RACE REPLAY", "F1 QUALI DUEL"), place + year (no full date), no Pixel Paddock logo (YouTube shows the channel logo). Always say "F1".
 - Text in boxes vertically centred, on dark panels; fact boxes at least 2.4 s on screen and ended when the fact stops being true (e.g. SC in).
+- Small header lines at the top of a scene (e.g. "FINAL STANDINGS · F1 2026") at least Silkscreen size 6 — a bit bigger than the other small labels.
+- Title card at least ~4.5 s; fact callouts that pop up while a chart builds stay ~3.5 s+ so everything can be read.
 - Safe zone on 1080x1920: keep the top ~240 px, the bottom ~480 px and the right ~140 px free of text (Shorts/Reels UI); use the space in between fully. Text never covers the action.
 
 Story
@@ -110,3 +112,7 @@ Quali duels
 - Finale: bar chart 340–365 km/h in team colours; solid = telemetry, striped = speed trap; axis labels every 10.
 - Values: all sessions, car_data validated (spike/frozen-feed filter) + st/i1/i2 traps. Always say where a value comes from.
 - Posted 9 Dec 2026, 18:00 (IG + YT). Next in series: top speed per track, fastest/slowest teams.
+
+## Format: Season fights (shorts/cons/<year>/)
+- Engine: `engine/short_cons26.py`, sources `cons/2026/SOURCES.md`. Points after every round (Jolpica constructor standings) as two pixel lines in team colours, live points + gap readout, axis zooms in as the fight tightens.
+- Chart stops at key rounds: yellow dotted marker + callout box (flag, round · venue, headline, one-line fact). Ends with final standings card + follow.

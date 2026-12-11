@@ -34,6 +34,7 @@ TL, t, p = [], 0.6, 1.0
 for rnd, hold, *txt in BEATS:
     tgt = min(rnd, 23)
     if tgt > p: TL.append((t, t + (tgt - p) * MOVE, p, tgt, None)); t += (tgt - p) * MOVE; p = tgt
+    hold += 1.0                                    # feedback: callouts stay a bit longer
     TL.append((t, t + hold, p, p, (rnd, hold, *txt))); t += hold
 CHART_T = t + .4
 
@@ -95,7 +96,7 @@ def vals(p, pen):
 
 def s_title(fr, f, F):
     t = f / FPS
-    fr.text(W // 2, 300, "F1 CONSTRUCTORS 2026", 5, MUTE, "silk", "c", chars=t * 30)
+    fr.text(W // 2, 300, "F1 CONSTRUCTORS 2026", 6, MUTE, "silk", "c", chars=t * 30)
     fr.text(W // 2, 380, "THE FIGHT", 10, INK, anchor="c", chars=max(0, t - .3) * 16)
     fr.text(W // 2, 500, "FOR P3", 12, ACC, anchor="c", chars=max(0, t - .7) * 12)
     for i, (team, col, nm) in enumerate((("McLaren", C_M, "McLAREN"), ("Red Bull", C_R, "RED BULL"))):
@@ -114,7 +115,7 @@ def s_chart(fr, f, F):
     if beat and beat[0] == 23.5: pen = ease(bt / .8)
     elif p >= 23 and tt > TL[-1][0]: pen = 1
     if tt >= TL[-1][0]: pen = ease((tt - TL[-1][0]) / .8)
-    fr.text(W // 2, 262, "FIGHT FOR P3 · F1 2026", 4, MUTE, "silk", "c")
+    fr.text(W // 2, 262, "FIGHT FOR P3 · F1 2026", 6, MUTE, "silk", "c")
     vm, vr = vals(p, pen)
     lead = vm - vr
     fr.text(60, 330, "McLAREN", 4, C_M, "silk"); fr.text(60, 372, f"{int(round(vm))}", 7, C_M)
@@ -139,7 +140,7 @@ def s_chart(fr, f, F):
 
 def s_final(fr, f, F):
     t = f / FPS
-    fr.text(W // 2, 262, "FINAL STANDINGS · F1 2026", 4, MUTE, "silk", "c")
+    fr.text(W // 2, 262, "FINAL STANDINGS · F1 2026", 6, MUTE, "silk", "c")
     rows = [("3", "RED BULL", "Red Bull", C_R, 485), ("4", "McLAREN", "McLaren", C_M, 484)]
     for i, (pos, nm, team, col, pts) in enumerate(rows):
         k = ease((t - .2 - i * .35) / .5)
@@ -159,7 +160,7 @@ def s_follow(fr, f, F):
     if t > 1.8: fr.text(W // 2, 1120, "THE PIXEL PADDOCK", 6, ACC, anchor="c", chars=(t - 1.8) * 18)
     if t > 2.4: fr.text(W // 2, 1300, "RESULTS: JOLPICA-F1 / FIA", 3, DIM, "silk", "c")
 
-SC = [dict(frames=int(3.4 * FPS), fn=s_title, mood="title"), dict(frames=int(CHART_T * FPS), fn=s_chart, mood="race"),
+SC = [dict(frames=int(4.6 * FPS), fn=s_title, mood="title"), dict(frames=int(CHART_T * FPS), fn=s_chart, mood="race"),
       dict(frames=int(4.6 * FPS), fn=s_final, mood="podium"), dict(frames=int(3.6 * FPS), fn=s_follow, mood="outro")]
 st = [0]
 for s in SC: st.append(st[-1] + s["frames"] / FPS)
