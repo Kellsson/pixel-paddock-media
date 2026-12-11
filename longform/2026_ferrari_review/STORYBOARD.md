@@ -3,6 +3,7 @@
 Working title: **FERRARI 2026: THE TURBO GAMBLE** – "won the start, lost the race". Format: Ferrari's season in numbers. 16:9, ~10 min, English.
 Status: storyboard v3 (9 Dec 2026), final data after round 23 (Abu Dhabi, 6 Dec).
 Video: chapter 0 = title card only (Marius, 11 Dec: no cold open; no tagline, "A SEASON REVIEW IN DATA" big) – `video/ch00_cold_open.py title <out>` → `video/out/ch00_title_card.mp4` (7 s, builds up from the empty page). The Silverstone cold-open render (mode `video`) stays in the script as an option.
+Video: chapter 1 done (11 Dec) – `video/ch01_season.py video <out>` → `video/out/ch01_season.mp4` (28.8 s, timings to be stretched to the voice-over): Ferrari wipe from the title, hook "23" counts up with one flag per race, then the points chart builds (tab, title, axes, lines round by round at 0.5 s/round with flags popping in, live values at the line heads, win rings at R7/R9), callouts "2 WINS" and "-191". Whole season shown (Marius 11 Dec: no need to hide the end, the title was decided anyway) → chapter 9 needs its own verdict visual instead of re-using this chart. Title page shared via `video/ch00_title.py`.
 
 Stills: `storyboard_v3/*.png`, contact sheet in video order `storyboard_v3/sheet.png`.
 Render: `python3 sb_v3.py [01 02 … | all]` (needs `analysis/data_v3.json` from `analysis/an5.py`; still 03 also needs the local OpenF1 Silverstone data).
@@ -20,7 +21,7 @@ Render: `python3 sb_v3.py [01 02 … | all]` (needs `analysis/data_v3.json` from
 | # | Chapter | Time | Hook number | Chart (still) | Top-view scene | Track |
 |---|---|---|---|---|---|---|
 | 0 | Title | 0:00–0:07 | – | Title card (01) | – (cold open dropped, Marius 11 Dec) | – |
-| 1 | The season | 0:30–1:30 | 23 races | Constructors' points round by round, end hidden (09) | – | – |
+| 1 | The season | 0:07–1:00 | 23 races | Constructors' points round by round, whole season incl. −191 (09) ✅ | – | – |
 | 2 | The gamble: small turbo | 1:30–2:30 | – | (sources on screen) | Launch from the grid, Ferrari vs Mercedes side by side | Silverstone ✅ |
 | 3 | Rocket starts | 2:30–4:00 | +34 | Lap 1 net places by team (02) | Mexico start LEC P3 → P1; Brazil HAM P20 → P9 with overtake counter | Mexico ❌, Interlagos ❌ |
 | 4 | The fade | 4:00–5:15 | 4 laps | "If every race ended after lap N", freezes at lap 4 (04) | – | – |
@@ -28,7 +29,7 @@ Render: `python3 sb_v3.py [01 02 … | all]` (needs `analysis/data_v3.json` from
 | 6 | Two wins | 6:00–7:30 | 2 | Results per round, both wins marked (05) | Barcelona: HAM win, 3 stops in the pit lane; Silverstone: LEC at the line, gap frozen | Barcelona ❌, Silverstone ✅ |
 | 7 | Same car | 7:30–8:30 | 0.025 s | Quali gap per round, builds up race by race, 13–10 counter, flags (06) | – | – |
 | 8 | In front, no trophy | 8:30–9:30 | 122 | Laps led, 122 hatched (07) | Laps-led trail: leader paints a red trail per Ferrari lap in front, counter to 194 | Mexico ❌ (27 laps led, no win) |
-| 9 | Verdict | 9:30–10:15 | −191 | Season points chart frozen at R23 (09) | – | – |
+| 9 | Verdict | 9:30–10:15 | −191 | todo: own visual (the full points chart is already in chapter 1) | – | – |
 
 Dropped (Marius, 9 Dec): "lost by lap 4" on track, quali ghost lap, calendar of 23 track outlines, separate constructors' bar chart (08 – replaced by 09 frozen).
 

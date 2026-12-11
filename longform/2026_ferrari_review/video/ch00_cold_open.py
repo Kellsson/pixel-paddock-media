@@ -16,6 +16,7 @@ sys.argv = _argv
 import topview as TV, music
 from topview import text, text_w, panel, B
 import sb_v3 as SB
+from ch00_title import title_page
 W, H, FPS = 1920, 1080, 30
 assert SR.check(), "replay order does not match the official timing"
 
@@ -83,26 +84,7 @@ def callout(im, u, lec_xy):
 
 def scene_b_frame(t, last):
     """t = seconds into scene B; 0-1 s a Ferrari drives across and pulls the title page in behind it"""
-    page = SB.bg(); d = ImageDraw.Draw(page)
-    # title build
-    tt = t - 0.9
-    if tt > 0:
-        s = "FERRARI 2026"; n = min(len(s), int(tt / 0.06) + 1); ctext(page, W // 2, 170, s[:n], 12, B["ink"])
-    if tt > 1.0:
-        u = ease((tt - 1.0) / 0.4); w = text_w("THE TURBO GAMBLE", 7) + 80; ww = int(w * u)
-        d.rectangle([W // 2 - ww // 2, 330, W // 2 + ww // 2, 450], fill=B["acc"])
-        if u >= 1: ctext(page, W // 2, 356, "THE TURBO GAMBLE", 7, B["paper"])
-    for k, (code, x, col) in enumerate((("LEC", 760, RED), ("HAM", 1160, YEL))):
-        u = ease((tt - 1.8 - 0.25 * k) / 0.6)
-        if u > 0:
-            spr = TV.car_image("Ferrari", 12); y = int(520 + (1 - u) * 600)
-            page.paste(spr, (x - spr.width // 2, y), spr)
-            if u >= 1:
-                ctext(page, x, 760, code, 5, B["ink"]); d.rectangle([x - 50, 820, x + 50, 828], fill=col)
-    if tt > 3.1:      # (Marius, 11 Dec: no tagline, "season review in data" big)
-        s = "A SEASON REVIEW IN DATA"; n = min(len(s), int((tt - 3.1) / 0.04) + 1); ctext(page, W // 2, 872, s[:n], 6, B["acc"])
-    if tt > 4.3: ctext(page, W // 2, 960, "23 GRANDS PRIX", 3, B["ink"])
-    text(page, W - 60, H - 56, "THE PIXEL PADDOCK", 2, B["rule"], "silk", anchor="r", shadow=None)
+    page = title_page(t)
     if last is None or t >= 1.0: return page
     # wipe: the car's tail is the edge between the frozen track (right) and the title page (left)
     u = ease(t / 1.0); spr = TV.car_image("Ferrari", 10).rotate(-90, resample=Image.NEAREST, expand=True)
