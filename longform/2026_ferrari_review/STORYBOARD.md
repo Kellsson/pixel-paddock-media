@@ -4,6 +4,7 @@ Working title: **FERRARI 2026: THE TURBO GAMBLE** – "won the start, lost the r
 Status: storyboard v3 (9 Dec 2026), final data after round 23 (Abu Dhabi, 6 Dec).
 Video: chapter 0 = title card only (Marius, 11 Dec: no cold open; no tagline, "A SEASON REVIEW IN DATA" big) – `video/ch00_cold_open.py title <out>` → `video/out/ch00_title_card.mp4` (7 s, builds up from the empty page). The Silverstone cold-open render (mode `video`) stays in the script as an option.
 Video: chapter 1 done (11 Dec, v2) – `video/ch01_season.py video <out>` → `video/out/ch01_season.mp4` (35.2 s, timings to be stretched to the voice-over): Ferrari wipe from the title, hook "23" counts up with one flag per race, then the points chart builds (tab, title, axes, lines round by round at 0.5 s/round with flags popping in, live values at the line heads). All 11 teams drawn (Mercedes teal, Ferrari red, the rest grey; labels for the top 4 + "7 other teams"). The lines pause 3.4 s at each Ferrari win with a callout naming the winner (R7 Barcelona: Lewis Hamilton, R9 British GP: Charles Leclerc – Jolpica results; the winner stays as a small tag under the ring). At the end the labels get their positions, Ferrari's "P2" is framed + callout "P2 / constructors' / +60 on Red Bull", then the bracket and "-191 behind Mercedes". Whole season shown (Marius 11 Dec) → chapter 9 needs its own verdict visual. Title page shared via `video/ch00_title.py`.
+Video: chapter 2 done (11 Dec) – `video/ch02_gamble.py video <out>` → `video/out/ch02_gamble.mp4` (51 s): wipe from ch1, opener "A SMALLER TURBO", three explainer cards with spinning pixel turbos (no MGU-H = turbo lag / smaller turbo spools faster = rocket starts / the price: less peak power = slower at top speed; sources on screen, no hp figures – reported numbers disagree), Silverstone start at 0.5x tight on rows 1–2 with live speed + gear (OpenF1 car_data, local `car_data_start.json`), hero chart speed vs time 0–8 s: equal for 2.6 s, then LEC +28 km/h on ANT at 4.3 s (Ferrari shifts up earlier), LEC 200 km/h 0.4 s before ANT (5.44 vs 5.87 s).
 
 Stills: `storyboard_v3/*.png`, contact sheet in video order `storyboard_v3/sheet.png`.
 Render: `python3 sb_v3.py [01 02 … | all]` (needs `analysis/data_v3.json` from `analysis/an5.py`; still 03 also needs the local OpenF1 Silverstone data).
@@ -22,7 +23,7 @@ Render: `python3 sb_v3.py [01 02 … | all]` (needs `analysis/data_v3.json` from
 |---|---|---|---|---|---|---|
 | 0 | Title | 0:00–0:07 | – | Title card (01) | – (cold open dropped, Marius 11 Dec) | – |
 | 1 | The season | 0:07–1:00 | 23 races | Constructors' points round by round, all 11 teams, pauses at the 2 wins (winner named), P2 highlighted, −191 (09) ✅ | – | – |
-| 2 | The gamble: small turbo | 1:30–2:30 | – | (sources on screen) | Launch from the grid, Ferrari vs Mercedes side by side | Silverstone ✅ |
+| 2 | The gamble: small turbo | 1:00–1:50 | +28 km/h | Speed after lights out, LEC/HAM vs ANT/RUS (car telemetry) ✅ | Silverstone launch at 0.5x with live speed + gear ✅ | Silverstone ✅ |
 | 3 | Rocket starts | 2:30–4:00 | +34 | Lap 1 net places by team (02) | Mexico start LEC P3 → P1; Brazil HAM P20 → P9 with overtake counter | Mexico ❌, Interlagos ❌ |
 | 4 | The fade | 4:00–5:15 | 4 laps | "If every race ended after lap N", freezes at lap 4 (04) | – | – |
 | 5 | The edge closes | 5:15–6:00 | 7 races | Ferrari lap-1 gain per round with flags (todo) | – | – |
@@ -48,6 +49,9 @@ Dropped (Marius, 9 Dec): "lost by lap 4" on track, quali ghost lap, calendar of 
 - **05 Results** – finishing position per round LEC / HAM, DNF row; callouts on Barcelona (R7, HAM) and Silverstone (R9, LEC).
 - **06 Quali gap** – HAM minus LEC per round (deepest shared session), clipped at ±0.5 s (Brazil Q2 +1.92 labelled), flags (Qatar dimmed, no shared session); callouts 13–10 and median 0.025 s.
 - **07 Laps led** – Mercedes 766, McLaren 227, Red Bull 198, Ferrari 194; 72 in the two wins, 122 hatched.
+
+## Data – chapter 2 (OpenF1 car_data, British GP 2026, ~4 Hz)
+- LEC and ANT identical up to 2.6 s (72 km/h); LEC 158 / ANT 134 at 4.4 s; biggest gap +28 km/h at 4.28 s (153 vs 125); 200 km/h: LEC 5.44 s, ANT 5.87 s; HAM vs RUS same pattern. Ferrari in 2nd gear at 3.08 s, Mercedes at 3.64 s.
 
 ## Data (own analysis, Jolpica, all 23 Grands Prix, Grand Prix only unless noted)
 - Lap 1 net places gained (grid vs position after lap 1; pit-lane start = last): Williams +68, Aston Martin +42, Ferrari +34, Cadillac +32, Haas +27, Alpine +26, Racing Bulls +12, McLaren −3, Red Bull −8, Mercedes −29, Audi −48. Ferrari positive in each of rounds 1–7.
