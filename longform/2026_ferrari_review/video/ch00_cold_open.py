@@ -99,11 +99,11 @@ def scene_b_frame(t, last):
             page.paste(spr, (x - spr.width // 2, y), spr)
             if u >= 1:
                 ctext(page, x, 760, code, 5, B["ink"]); d.rectangle([x - 50, 820, x + 50, 828], fill=col)
-    if tt > 3.2:
-        s = "WON THE START. LOST THE RACE."; n = min(len(s), int((tt - 3.2) / 0.045) + 1); ctext(page, W // 2, 880, s[:n], 4, B["mute"])
-    if tt > 4.8: ctext(page, W // 2, 960, "A SEASON REVIEW IN DATA  -  23 GRANDS PRIX", 3, B["acc"], "silk")
+    if tt > 3.1:      # (Marius, 11 Dec: no tagline, "season review in data" big)
+        s = "A SEASON REVIEW IN DATA"; n = min(len(s), int((tt - 3.1) / 0.04) + 1); ctext(page, W // 2, 872, s[:n], 6, B["acc"])
+    if tt > 4.3: ctext(page, W // 2, 960, "23 GRANDS PRIX", 3, B["ink"])
     text(page, W - 60, H - 56, "THE PIXEL PADDOCK", 2, B["rule"], "silk", anchor="r", shadow=None)
-    if t >= 1.0: return page
+    if last is None or t >= 1.0: return page
     # wipe: the car's tail is the edge between the frozen track (right) and the title page (left)
     u = ease(t / 1.0); spr = TV.car_image("Ferrari", 10).rotate(-90, resample=Image.NEAREST, expand=True)
     x = int(-spr.width + u * (W + 2 * spr.width)); edge = max(0, min(W, x - spr.width // 2))
@@ -137,7 +137,30 @@ def run_a(write, times=None):
         write(im, st); last = im
     return last
 
-if __name__ == "__main__":
+if __name__ == "__main__" and MODE in ("title", "title_still"):
+    # Marius, 11 Dec: no cold open, the video starts on the title card (builds up from the empty page, then holds)
+    T0, LT = 0.6, 7.0
+    if MODE == "title_still":
+        for t in (2.0, 4.0, 6.9): scene_b_frame(T0 + t, None).save(f"{OUT}/title_{t:03.1f}.png")
+        sys.exit()
+    tmp, ff = encoder("ch00_title")
+    for i in range(int(LT * FPS)): ff.stdin.write(scene_b_frame(T0 + i / FPS, None).tobytes())
+    close("ch00_title", tmp, ff)
+    song = music.song(LT + 1, [(0, "title")]); fx = np.zeros(len(song))
+    def blip(t, m, du, v):
+        n = int(du * music.SR); i0 = int(t * music.SR); tt = np.arange(n) / music.SR
+        if i0 + n < len(fx): fx[i0:i0 + n] += np.sign(np.sin(2 * np.pi * 440 * 2 ** ((m - 69) / 12) * tt)) * v * np.exp(-tt * 8)
+    b0 = 0.3                                                                   # title page time 0 = video time 0.3
+    for k in range(12): blip(b0 + k * 0.06, 84, .03, .04)                      # FERRARI 2026 typing
+    for k, m in enumerate((72, 76, 79, 84)): blip(b0 + 1.0 + k * 0.12, m, .25 if k < 3 else .8, .07)   # title box
+    for k in range(23): blip(b0 + 3.1 + k * 0.04, 88, .02, .03)                # subtitle typing
+    mix = (song * 0.8 + fx)[:int(LT * music.SR)]; f = int(0.3 * music.SR); mix[:f] *= np.linspace(0, 1, f)
+    with wave.open(f"{OUT}/ch00_title.wav", "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(music.SR); w.writeframes((np.clip(mix, -1, 1) * 32767 * .9).astype(np.int16).tobytes())
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", f"{OUT}/ch00_title.mp4", "-i", f"{OUT}/ch00_title.wav", "-map", "0:v", "-map", "1:a",
+                    "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", f"{OUT}/ch00_title_card.tmp.mp4"], check=True)
+    os.replace(f"{OUT}/ch00_title_card.tmp.mp4", f"{OUT}/ch00_title_card.mp4"); print("done", LT)
+elif __name__ == "__main__":
     LA, LB = (TF - TA) + FREEZE, TITLE
     if MODE == "still":
         run_a(lambda im, st: im.save(f"{OUT}/a_{st:05.2f}.png"), times=[0.0, 5.5, 9.0, 14.0, 17.0, 20.9])

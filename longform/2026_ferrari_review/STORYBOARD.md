@@ -2,7 +2,7 @@
 
 Working title: **FERRARI 2026: THE TURBO GAMBLE** – "won the start, lost the race". Format: Ferrari's season in numbers. 16:9, ~10 min, English.
 Status: storyboard v3 (9 Dec 2026), final data after round 23 (Abu Dhabi, 6 Dec).
-Video: chapter 0 done (10 Dec) – `video/ch00_cold_open.py video <out>` → `video/out/ch00_cold_open.mp4` (29.6 s). Silverstone start on the UK flag background, both Ferraris past pole-sitter ANT by 11.3 s (official timing: LEC P1 at 11.0 s, HAM P2 at 11.3 s), freeze + callout, a Ferrari wipes to the title card that builds up; chiptune + blips (5 lights, lights out, freeze, title).
+Video: chapter 0 = title card only (Marius, 11 Dec: no cold open; no tagline, "A SEASON REVIEW IN DATA" big) – `video/ch00_cold_open.py title <out>` → `video/out/ch00_title_card.mp4` (7 s, builds up from the empty page). The Silverstone cold-open render (mode `video`) stays in the script as an option.
 
 Stills: `storyboard_v3/*.png`, contact sheet in video order `storyboard_v3/sheet.png`.
 Render: `python3 sb_v3.py [01 02 … | all]` (needs `analysis/data_v3.json` from `analysis/an5.py`; still 03 also needs the local OpenF1 Silverstone data).
@@ -19,7 +19,7 @@ Render: `python3 sb_v3.py [01 02 … | all]` (needs `analysis/data_v3.json` from
 
 | # | Chapter | Time | Hook number | Chart (still) | Top-view scene | Track |
 |---|---|---|---|---|---|---|
-| 0 | Cold open + title | 0:00–0:30 | – | Title card (01) | Silverstone start, LEC P2 → P1, freeze (03) | Silverstone ✅ |
+| 0 | Title | 0:00–0:07 | – | Title card (01) | – (cold open dropped, Marius 11 Dec) | – |
 | 1 | The season | 0:30–1:30 | 23 races | Constructors' points round by round, end hidden (09) | – | – |
 | 2 | The gamble: small turbo | 1:30–2:30 | – | (sources on screen) | Launch from the grid, Ferrari vs Mercedes side by side | Silverstone ✅ |
 | 3 | Rocket starts | 2:30–4:00 | +34 | Lap 1 net places by team (02) | Mexico start LEC P3 → P1; Brazil HAM P20 → P9 with overtake counter | Mexico ❌, Interlagos ❌ |
