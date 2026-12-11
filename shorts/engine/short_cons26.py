@@ -53,7 +53,7 @@ def view(p, tt):
     v = [lerp(a, b, k1) for a, b in zip(A, B)]
     return [lerp(a, b, k2) for a, b in zip(v, C)]
 
-CX0, CX1, CY0, CY1 = 17, 113, 64, 142                # chart box in logical px
+CX0, CX1, CY0, CY1 = 17, 113, 68, 140                # chart box in logical px
 
 def draw_chart(fr, p, tt, pen):
     x0, x1, y0, y1 = view(p, tt)
@@ -118,11 +118,11 @@ def s_chart(fr, f, F):
     fr.text(W // 2, 262, "FIGHT FOR P3 · F1 2026", 6, MUTE, "silk", "c")
     vm, vr = vals(p, pen)
     lead = vm - vr
-    fr.text(60, 330, "McLAREN", 4, C_M, "silk"); fr.text(60, 372, f"{int(round(vm))}", 7, C_M)
-    fr.text(920, 330, "RED BULL", 4, C_R, "silk", "r"); fr.text(920, 372, f"{int(round(vr))}", 7, C_R, anchor="r")
+    fr.text(60, 348, "McLAREN", 4, C_M, "silk"); fr.text(60, 390, f"{int(round(vm))}", 7, C_M)
+    fr.text(920, 348, "RED BULL", 4, C_R, "silk", "r"); fr.text(920, 390, f"{int(round(vr))}", 7, C_R, anchor="r")
     gtxt = "LEVEL" if abs(round(lead)) < 1 else f"{'McL' if lead > 0 else 'RBR'} +{int(round(abs(lead)))}"
-    fr.text(W // 2 - 30, 340, "GAP", 3, DIM, "silk", "c"); fr.text(W // 2 - 30, 378, gtxt, 5, C_M if round(lead) >= 1 else C_R if round(lead) <= -1 else INK, anchor="c")
-    fr.text(W // 2 - 30, 430, f"AFTER ROUND {min(23, int(p))}", 3, DIM, "silk", "c")
+    fr.text(W // 2 - 30, 358, "GAP", 3, DIM, "silk", "c"); fr.text(W // 2 - 30, 396, gtxt, 5, C_M if round(lead) >= 1 else C_R if round(lead) <= -1 else INK, anchor="c")
+    fr.text(W // 2 - 30, 448, f"AFTER ROUND {min(23, int(p))}", 3, DIM, "silk", "c")
     X, Y = draw_chart(fr, p, tt, pen)
     if beat:
         rnd, hold, head, sub, sc = beat
@@ -131,7 +131,7 @@ def s_chart(fr, f, F):
         for yy in range(CY0 - 2, CY1, 3): fr.d.point((x, yy), fill=YEL)
         k = ease(bt / .35); kk = 1 - ease((bt - hold + .3) / .3)
         if k * kk > .05:
-            y0 = 152; panel(fr, 6, y0, 116, y0 + int(26 * min(k, kk)))
+            y0 = 154; panel(fr, 6, y0, 116, y0 + int(26 * min(k, kk)))
             if bt > .3 and bt < hold - .25:
                 fr.g.paste(flag(cc, 12, 9), (10, y0 + 3))
                 fr.text(26 * S, (y0 + 3) * S + 4, f"R{r} · {place}", 3, MUTE, "silk")
