@@ -3,7 +3,8 @@
 2) hook: "23" counts up, one race flag per count
 3) hero chart: constructors' points round by round (GP + sprints, Jolpica = FIA classification), built up step by step:
    tab/title, axes, then the lines draw round by round with a flag popping in under each round, live values at the line heads,
-   Ferrari's two wins ringed when reached; then callouts "2 WINS" and "-191" (whole season shown, Marius 11 Dec)
+   all 11 teams (Mercedes / Ferrari coloured, rest grey); the lines pause at each Ferrari win with a callout naming the winner,
+   then the end labels get their positions, Ferrari's P2 is framed + callout, then "-191" (whole season shown, Marius 11 Dec)
 Usage: python3 ch01_season.py [still|video] [out_dir]"""
 import os, sys, math, subprocess, wave
 import numpy as np
@@ -25,16 +26,35 @@ for r in range(1, 24):
         Rr = SB._j(f)["RaceTable"]["Races"]
         for x in (Rr[0].get(k, []) if Rr else []): c = x["Constructor"]["name"]; cum[c] = cum.get(c, 0) + float(x["points"])
     OUTR.append(dict(cum))
-TEAMS = ("McLaren", "Red Bull", "Mercedes", "Ferrari")
-FIN = {n: OUTR[-1][n] for n in TEAMS}
+FIN = dict(OUTR[-1])                                                     # all 11 teams
+TEAMS = sorted(FIN, key=lambda n: (n in ("Mercedes", "Ferrari"), FIN[n]))   # muted first, Mercedes + Ferrari drawn on top
+POS = {n: i + 1 for i, n in enumerate(sorted(FIN, key=lambda n: -FIN[n]))}
+LABELLED = ("Mercedes", "Ferrari", "Red Bull", "McLaren")
+assert POS["Ferrari"] == 2
 assert (FIN["Mercedes"], FIN["Ferrari"]) == (736, 545), FIN            # = final FIA standings (storyboard data)
 GAP = int(FIN["Mercedes"] - FIN["Ferrari"])
 
 # ---- timeline (seconds)
 T_WIPE, T_HOOK, T_PAGE = 1.0, 4.6, 1.6         # wipe, hook "23", page + axes build
 RND = 0.5                                       # seconds per round while the lines draw
-T_LINES = 22 * RND + 0.6
-T_WINS, T_GAP = 4.0, 6.0                        # hold with "2 WINS", then "-191" + final hold
+WINS = {7: ("WIN 1 OF 2", "BARCELONA GP (R7)", "LEWIS HAMILTON", SB.HAMC, "HAM"),        # Jolpica res_7 / res_9 winners
+        9: ("WIN 2 OF 2", "BRITISH GP (R9)", "CHARLES LECLERC", SB.TEAM["Ferrari"], "LEC")}
+PAUSE = 3.4                                     # the lines stop at each Ferrari win
+T_LINES = 22 * RND + len(WINS) * PAUSE + 0.6
+T_WINS, T_GAP = 3.6, 6.0                        # P2 moment, then "-191" + final hold
+def p_at(tl):
+    """fractional round reached tl seconds after the lines start, holding PAUSE at each win; also returns the win being shown"""
+    r = 1.0
+    for w in sorted(WINS):
+        need = (w - r) * RND
+        if tl < need: return r + tl / RND, None
+        tl -= need; r = w
+        if tl < PAUSE: return r, (w, tl)
+        tl -= PAUSE
+    return min(23.0, r + tl / RND), None
+def t_of_round(rr):
+    """lines time at which round rr is reached (start of its pause)"""
+    return (rr - 1) * RND + sum(PAUSE for w in WINS if w < rr)
 TOTAL = T_WIPE + T_HOOK + T_PAGE + T_LINES + T_WINS + T_GAP
 t_hook0 = T_WIPE; t_page0 = t_hook0 + T_HOOK; t_lines0 = t_page0 + T_PAGE; t_wins0 = t_lines0 + T_LINES; t_gap0 = t_wins0 + T_WINS
 
@@ -46,7 +66,7 @@ def val(name, p):
     a = OUTR[i - 1].get(name, 0); b = OUTR[min(i, 22)].get(name, 0)
     return a + (b - a) * f
 
-def callout_c(im, cx, y, lines, col, u=1.0):
+def callout_c(im, cx, y, lines, col, u=1.0, cols=None):
     """callout box, text centred, pops in (u 0..1)"""
     ws = [text_w(l, 5 if i == 0 else 3, "ps2p" if i == 0 else "silk") for i, l in enumerate(lines)]
     w = max(ws) + 60; h = 40 + 56 + 42 * (len(lines) - 1); k = 0.6 + 0.4 * ease(u)
@@ -54,7 +74,7 @@ def callout_c(im, cx, y, lines, col, u=1.0):
     d.rectangle([cx - bw / 2, y + (h - bh) / 2, cx + bw / 2, y + (h + bh) / 2], fill=B["paper"], outline=col, width=5)
     if u >= 1:
         ctext(im, cx, y + 22, lines[0], 5, col)
-        for i, l in enumerate(lines[1:]): ctext(im, cx, y + 22 + 62 + 42 * i, l, 3, B["ink"], "silk")
+        for i, l in enumerate(lines[1:]): ctext(im, cx, y + 22 + 62 + 42 * i, l, 3, (cols or {}).get(i + 1, B["ink"]), "silk")
     return cx - w / 2, y, w, h
 
 def page(t):
@@ -76,11 +96,11 @@ def page(t):
         if uu > 0: SB.grid_y(d, X0, X0 + (X1 - X0) * uu, fy(v))
         if uu >= 1: text(im, X0 - 20, fy(v) - 12, str(v), 2, B["mute"], "silk", anchor="r", shadow=None)
     if t < t_lines0: return im
-    p = 1 + min(22, (t - t_lines0) / RND)                                 # current round (fractional)
+    p, win = p_at(t - t_lines0)                                           # current round (fractional), win pause
     # flags: pop in under each round when the lines reach it
     for r in range(1, 24):
         if p >= r - 0.001:
-            a = (t - t_lines0 - (r - 1) * RND); dy = int(14 * (1 - ease(a / 0.25)))
+            a = (t - t_lines0 - t_of_round(r)); dy = int(14 * (1 - ease(a / 0.25)))
             f = FL.flag(SB.COUNTRY[r], 3); im.paste(f, (int(fx(r) - f.width / 2), int(Y1 + 30 + dy)), f)
             if r in (1, 6, 12, 18, 23): text(im, fx(r), Y1 + 72, f"R{r}", 2, B["mute"], "silk", anchor="c", shadow=None)
     heads = []
@@ -89,35 +109,52 @@ def page(t):
         rs = [r for r in range(1, 24) if r <= p]
         pts = [(fx(r), fy(OUTR[r - 1].get(name, 0))) for r in rs]
         if p > rs[-1]: pts.append((fx(p), fy(val(name, p))))
-        if len(pts) > 1: d.line(pts, fill=col, width=7 if hl else 4)
+        if len(pts) > 1: d.line(pts, fill=col, width=7 if hl else 3)
         if hl:
             for q in pts[:len(rs)]: d.rectangle([q[0] - 5, q[1] - 5, q[0] + 5, q[1] + 5], fill=col)
         heads.append((name, val(name, p), pts[-1], hl))
     # live labels at the line heads (pushed apart, top to bottom)
-    heads.sort(key=lambda e: -e[1]); last = -99
+    heads = [h for h in heads if h[0] in LABELLED]; heads.sort(key=lambda e: -e[1]); last = -99; done = t >= t_wins0
     for name, v, (x, y), hl in heads:
-        y = max(y, last + 34); last = y
-        text(im, x + 24, y - 12, f"{SB.SHORT.get(name, name.upper())} {int(round(v))}", 3 if hl else 2, B["ink"] if hl else B["mute"], "silk", shadow=None)
+        y = max(y, last + 34); last = y; lab = f"{SB.SHORT.get(name, name.upper())} {int(round(v))}"
+        if done: lab = f"P{POS[name]}  " + lab
+        text(im, x + 24, y - 12, lab, 3 if hl else 2, B["ink"] if hl else B["mute"], "silk", shadow=None)
+        if done and name == "Ferrari":                                     # P2 highlighted: red frame pops round the label
+            a = ease((t - t_wins0) / 0.3); w_ = text_w(lab, 3, "silk") + 24; g = int(10 * (1 - a))
+            d.rectangle([x + 12 - g, y - 22 - g, x + 12 + w_ + g, y + 22 + g], outline=SB.TEAM["Ferrari"], width=4)
+            FER_LAB = (x + 12 + w_ - 34, y + 22)
+    if p >= 22.99:
+        sm = [n for n in FIN if n not in LABELLED]; top = max(FIN[n] for n in sm)
+        text(im, fx(23) + 24, max(fy(top) - 6, 800), f"{len(sm)} OTHER TEAMS", 2, B["mute"], "silk", shadow=None)
     # Ferrari wins: ring pops when the line reaches the round
-    for r in (7, 9):
+    for r, (l0, l1, l2, dc, code) in WINS.items():
         if p >= r:
-            a = ease((t - t_lines0 - (r - 1) * RND) / 0.3); rr = 16 + 14 * (1 - a)
+            a = ease((t - t_lines0 - t_of_round(r)) / 0.3); rr = 16 + 14 * (1 - a)
             x, y = fx(r), fy(OUTR[r - 1]["Ferrari"]); d.ellipse([x - rr, y - rr, x + rr, y + rr], outline=B["acc"], width=4)
-    if t >= t_wins0:
-        u = (t - t_wins0) / 0.3; cx = 610; bx, cy, cw, ch_ = callout_c(im, cx, 300, ["2 WINS", "BARCELONA (R7) + SILVERSTONE (R9)"], B["acc"], u)
+            if not (win and win[0] == r): ctext(im, x, y + 26, code, 2, dc, "silk")          # winner stays as a small tag under the ring
+    if win:                                                               # pause: callout with the winner, arrow onto the ring
+        r, tw_ = win; l0, l1, l2, dc, code = WINS[r]; u = min(tw_ / 0.3, (PAUSE - tw_) / 0.25)
+        x, y = fx(r), fy(OUTR[r - 1]["Ferrari"]); cx = x + 60
+        bx, cy, cw, ch_ = callout_c(im, cx, 300, [l0, l1, l2], B["acc"], max(0, u), cols={2: dc})
         if u >= 1:
-            a = ease((t - t_wins0 - 0.3) / 0.3); x1, y1 = fx(7) - 6, fy(OUTR[6]["Ferrari"]) - 24
-            x0, y0 = cx, cy + ch_; SB.arrow(d, x0, y0, x0 + (x1 - x0) * a, y0 + (y1 - y0) * a)
+            a = ease((tw_ - 0.3) / 0.3); x0, y0 = x, cy + ch_; SB.arrow(d, x0, y0, x0, y0 + (y - 26 - y0) * a)
+    if t >= t_wins0 and "FER_LAB" in locals():                            # P2 callout below the end labels, arrow up to Ferrari
+        u = (t - t_wins0 - 0.3) / 0.3
+        if u > 0:
+            cx = 1700; bx, cy, cw, ch_ = callout_c(im, cx, 596, ["P2", "CONSTRUCTORS'", f"+{int(FIN['Ferrari'] - FIN['Red Bull'])} ON RED BULL"], SB.TEAM["Ferrari"], u)
+            if u >= 1:
+                a = ease((t - t_wins0 - 0.6) / 0.3); x1, y1 = FER_LAB[0], FER_LAB[1] + 4; x0 = min(x1, bx + cw - 20)
+                SB.arrow(d, x0, cy, x0 + (x1 - x0) * a, cy + (y1 - cy) * a, col=SB.TEAM["Ferrari"])
     if t >= t_gap0:
         m, f = FIN["Mercedes"], FIN["Ferrari"]; xg = fx(23) - 30; a = ease((t - t_gap0) / 0.5)
         ym = fy(m); yf = ym + (fy(f) - ym) * a
         d.line([(xg, ym), (xg, yf)], fill=SB.TEAM["Ferrari"], width=4)
         for yy in (ym, yf): d.line([(xg - 10, yy), (xg + 10, yy)], fill=SB.TEAM["Ferrari"], width=4)
         if a >= 1:
-            u = (t - t_gap0 - 0.5) / 0.3; cx = 1180
-            bx, cy, cw, ch_ = callout_c(im, cx, 640, [f"-{GAP}", "FERRARI BEHIND MERCEDES", "AFTER 23 ROUNDS"], SB.TEAM["Ferrari"], u)
+            u = (t - t_gap0 - 0.5) / 0.3; cx = 900
+            bx, cy, cw, ch_ = callout_c(im, cx, 290, [f"-{GAP}", "BEHIND MERCEDES", "AFTER 23 ROUNDS"], SB.TEAM["Ferrari"], u)
             if u >= 1:
-                aa = ease((t - t_gap0 - 0.8) / 0.3); x0, y0 = bx + cw - 40, cy; x1, y1 = xg - 14, (fy(m) + fy(f)) / 2 + 30
+                aa = ease((t - t_gap0 - 0.8) / 0.3); x0, y0 = bx + cw, cy + ch_ / 2; x1, y1 = xg - 14, (fy(m) + fy(f)) / 2
                 SB.arrow(d, x0, y0, x0 + (x1 - x0) * aa, y0 + (y1 - y0) * aa, col=SB.TEAM["Ferrari"])
     return im
 
@@ -153,7 +190,7 @@ def frame_at(t):
 
 if __name__ == "__main__":
     if MODE == "still":
-        for t in (0.5, 3.0, 5.4, 6.4, t_lines0 + 4.2, t_wins0 + 1, TOTAL - 0.1): frame_at(t).save(f"{OUT}/c1_{t:05.2f}.png")
+        for t in (t_lines0 + t_of_round(7) + 1.5, t_lines0 + t_of_round(9) + 1.5, t_wins0 + 2, TOTAL - 0.1): frame_at(t).save(f"{OUT}/c1_{t:05.2f}.png")
         print("total", TOTAL); sys.exit()
     tmp = f"{OUT}/ch01.tmp.mp4"
     ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
@@ -166,9 +203,10 @@ if __name__ == "__main__":
         if i0 + n < len(fx_): fx_[i0:i0 + n] += np.sign(np.sin(2 * np.pi * 440 * 2 ** ((m - 69) / 12) * tt)) * v * np.exp(-tt * 8)
     for k in range(23): blip(t_hook0 + k * 0.09, 72 + k % 12, .04, .04)     # count-up
     blip(t_hook0 + 2.3, 84, .4, .08)                                         # RACES
-    for r in range(2, 24): blip(t_lines0 + (r - 1) * RND, 76, .03, .025)    # each round
-    for r in (7, 9): blip(t_lines0 + (r - 1) * RND, 88, .25, .08)          # wins
-    blip(t_wins0, 84, .08, .07); blip(t_gap0 + 0.5, 64, .5, .09)            # callouts
+    for r in range(2, 24): blip(t_lines0 + t_of_round(r), 76, .03, .025)    # each round
+    for r in WINS:                                                          # wins: little fanfare
+        for k, m in enumerate((79, 84, 88)): blip(t_lines0 + t_of_round(r) + k * .1, m, .2 if k < 2 else .5, .08)
+    blip(t_wins0, 84, .08, .07); blip(t_wins0 + 0.3, 88, .3, .08); blip(t_gap0 + 0.5, 64, .5, .09)   # P2, -191
     mix = (song * 0.8 + fx_)[:int(TOTAL * music.SR)]
     with wave.open(f"{OUT}/ch01.wav", "wb") as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(music.SR); w.writeframes((np.clip(mix, -1, 1) * 32767 * .9).astype(np.int16).tobytes())

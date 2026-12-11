@@ -3,7 +3,7 @@
 Working title: **FERRARI 2026: THE TURBO GAMBLE** – "won the start, lost the race". Format: Ferrari's season in numbers. 16:9, ~10 min, English.
 Status: storyboard v3 (9 Dec 2026), final data after round 23 (Abu Dhabi, 6 Dec).
 Video: chapter 0 = title card only (Marius, 11 Dec: no cold open; no tagline, "A SEASON REVIEW IN DATA" big) – `video/ch00_cold_open.py title <out>` → `video/out/ch00_title_card.mp4` (7 s, builds up from the empty page). The Silverstone cold-open render (mode `video`) stays in the script as an option.
-Video: chapter 1 done (11 Dec) – `video/ch01_season.py video <out>` → `video/out/ch01_season.mp4` (28.8 s, timings to be stretched to the voice-over): Ferrari wipe from the title, hook "23" counts up with one flag per race, then the points chart builds (tab, title, axes, lines round by round at 0.5 s/round with flags popping in, live values at the line heads, win rings at R7/R9), callouts "2 WINS" and "-191". Whole season shown (Marius 11 Dec: no need to hide the end, the title was decided anyway) → chapter 9 needs its own verdict visual instead of re-using this chart. Title page shared via `video/ch00_title.py`.
+Video: chapter 1 done (11 Dec, v2) – `video/ch01_season.py video <out>` → `video/out/ch01_season.mp4` (35.2 s, timings to be stretched to the voice-over): Ferrari wipe from the title, hook "23" counts up with one flag per race, then the points chart builds (tab, title, axes, lines round by round at 0.5 s/round with flags popping in, live values at the line heads). All 11 teams drawn (Mercedes teal, Ferrari red, the rest grey; labels for the top 4 + "7 other teams"). The lines pause 3.4 s at each Ferrari win with a callout naming the winner (R7 Barcelona: Lewis Hamilton, R9 British GP: Charles Leclerc – Jolpica results; the winner stays as a small tag under the ring). At the end the labels get their positions, Ferrari's "P2" is framed + callout "P2 / constructors' / +60 on Red Bull", then the bracket and "-191 behind Mercedes". Whole season shown (Marius 11 Dec) → chapter 9 needs its own verdict visual. Title page shared via `video/ch00_title.py`.
 
 Stills: `storyboard_v3/*.png`, contact sheet in video order `storyboard_v3/sheet.png`.
 Render: `python3 sb_v3.py [01 02 … | all]` (needs `analysis/data_v3.json` from `analysis/an5.py`; still 03 also needs the local OpenF1 Silverstone data).
@@ -21,7 +21,7 @@ Render: `python3 sb_v3.py [01 02 … | all]` (needs `analysis/data_v3.json` from
 | # | Chapter | Time | Hook number | Chart (still) | Top-view scene | Track |
 |---|---|---|---|---|---|---|
 | 0 | Title | 0:00–0:07 | – | Title card (01) | – (cold open dropped, Marius 11 Dec) | – |
-| 1 | The season | 0:07–1:00 | 23 races | Constructors' points round by round, whole season incl. −191 (09) ✅ | – | – |
+| 1 | The season | 0:07–1:00 | 23 races | Constructors' points round by round, all 11 teams, pauses at the 2 wins (winner named), P2 highlighted, −191 (09) ✅ | – | – |
 | 2 | The gamble: small turbo | 1:30–2:30 | – | (sources on screen) | Launch from the grid, Ferrari vs Mercedes side by side | Silverstone ✅ |
 | 3 | Rocket starts | 2:30–4:00 | +34 | Lap 1 net places by team (02) | Mexico start LEC P3 → P1; Brazil HAM P20 → P9 with overtake counter | Mexico ❌, Interlagos ❌ |
 | 4 | The fade | 4:00–5:15 | 4 laps | "If every race ended after lap N", freezes at lap 4 (04) | – | – |
