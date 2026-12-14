@@ -42,8 +42,15 @@ EQUAL_UNTIL = max(t for t in TS if 0 < t < 4 and abs(spd("LEC", t) - spd("ANT", 
 print(f"max LEC-ANT {D_MAX} km/h at {T_MAX:.2f} s; 200 km/h LEC {t_at('LEC',200):.2f} ANT {t_at('ANT',200):.2f} (+{D200:.2f}); equal until {EQUAL_UNTIL:.2f} s")
 
 # ---- timeline
-T_WIPE, T_OPEN, T_CARDS, T_TV, T_CHART = 1.0, 3.0, 17.0, 29.0, 15.0
-t_open = T_WIPE; t_cards = t_open + T_OPEN; t_tv = t_cards + T_CARDS; t_chart = t_tv + T_TV; TOTAL = t_chart + T_CHART
+# (Marius 14 Dec) the speed chart cuts in right after the launch, then the start continues to show the payoff (Ferrari 1-2)
+T_WIPE, T_OPEN, T_CARDS, T_CHART = 1.0, 3.0, 17.0, 15.0
+RT_CUT = 6.0                                     # race time at which the chart cuts in
+t_open = T_WIPE; t_cards = t_open + T_OPEN; t_tv = t_cards + T_CARDS
+t_tv1 = t_tv + 1.0                               # top view part 1: race time TV_A .. RT_CUT
+t_chart = t_tv1 + (RT_CUT - (-3.0)) + 1.0        # wipe to the chart
+t_tv2 = t_chart + T_CHART + 1.0                  # wipe back, part 2: RT_CUT .. TV_B
+TOTAL = t_tv2 + (24.0 - RT_CUT)
+def t_of_rt(rt): return t_tv1 + (rt + 3.0) if rt <= RT_CUT else t_tv2 + (rt - RT_CUT)
 TV_A, TV_B, SLOW = -3.0, 24.0, 1.0              # race time shown in the top view, real time (Marius 14 Dec), on past the first corners
 
 def wipe(prev, nxt, u, team="Ferrari"):
@@ -224,35 +231,36 @@ def frame_at(t):
     if t < t_cards: return opener(t - t_open)
     if t < t_cards + 0.4: return Image.blend(opener(T_OPEN), cards(0), (t - t_cards) / 0.4)
     if t < t_tv: return cards(t - t_cards)
-    tv = t - t_tv; n_tv = (TV_B - TV_A) / SLOW
-    if tv < 1.0: return wipe(cards(T_CARDS), topview(0), tv / 1.0)
-    if tv < T_TV - 1.0: return topview(min(n_tv, tv - 1.0))
-    if t < t_chart: return wipe(topview(n_tv), chart(0), (tv - (T_TV - 1.0)) / 1.0)
-    return chart(t - t_chart)
+    cut = RT_CUT - TV_A
+    if t < t_tv1: return wipe(cards(T_CARDS), topview(0), (t - t_tv) / 1.0)
+    if t < t_chart - 1.0: return topview(t - t_tv1)
+    if t < t_chart: return wipe(topview(cut), chart(0), (t - (t_chart - 1.0)) / 1.0)
+    if t < t_tv2 - 1.0: return chart(t - t_chart)
+    if t < t_tv2: return wipe(chart(T_CHART - 1.0), topview(cut), (t - (t_tv2 - 1.0)) / 1.0)
+    return topview(min(TV_B - TV_A, cut + (t - t_tv2)))
 
 if __name__ == "__main__":
     if MODE == "still":
-        for t in (t_tv + 1.5, t_tv + 1.0 + 3 + 1.5, t_tv + 1.0 + 3 + 4.0, t_tv + 1.0 + 3 + 8.0, t_tv + 1.0 + 3 + 13.0, t_tv + 1.0 + 3 + 20.0): frame_at(t).save(f"{OUT}/c2_{t:05.2f}.png")
+        for t in (t_chart - 1.2, t_chart - 0.5, t_tv2 - 0.5, t_tv2 + 0.2, t_of_rt(12.5), TOTAL - 0.1): frame_at(t).save(f"{OUT}/c2_{t:05.2f}.png")
         print("total", TOTAL); sys.exit()
     tmp = f"{OUT}/ch02.tmp.mp4"
     ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
                            "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", tmp], stdin=subprocess.PIPE)
     for i in range(int(TOTAL * FPS)): ff.stdin.write(frame_at(i / FPS).tobytes())
     ff.stdin.close(); assert ff.wait() == 0; os.replace(tmp, f"{OUT}/ch02_video.mp4")
-    song = music.song(TOTAL + 1, [(0, "title"), (t_cards, "tension"), (t_tv + 1.0 - TV_A / SLOW, "race"), (t_chart, "title")]); fx = np.zeros(len(song))
+    song = music.song(TOTAL + 1, [(0, "title"), (t_cards, "tension"), (t_of_rt(0), "race"), (t_chart - 1.0, "title"), (t_tv2 - 1.0, "race"), (t_of_rt(11.5), "finish")]); fx = np.zeros(len(song))
     def blip(t, m, du, v):
         n = int(du * music.SR); i0 = int(t * music.SR); tt = np.arange(n) / music.SR
         if i0 + n < len(fx): fx[i0:i0 + n] += np.sign(np.sin(2 * np.pi * 440 * 2 ** ((m - 69) / 12) * tt)) * v * np.exp(-tt * 8)
     for i in range(3): blip(t_cards + 0.4 + 5 * i, 72 + 4 * i, .2, .07); blip(t_cards + 2.8 + 5 * i, 79 + 4 * i, .12, .06)
-    tl0 = t_tv + 1.0                                                           # lights: race time TV_A..0 at half speed
     for k in range(5):
         rt = -5 + k
-        if rt >= TV_A: blip(tl0 + (rt - TV_A) / SLOW, 69, .25, .09)
-    blip(tl0 - TV_A / SLOW, 81, .5, .11)
+        if rt >= TV_A: blip(t_of_rt(rt), 69, .25, .09)
+    blip(t_of_rt(0), 81, .5, .11); blip(t_of_rt(11.5), 88, .4, .09)              # lights out, Ferrari 1-2
     for c in ("LEC",):                                                         # gear-shift ticks (Leclerc) in the top view
         g = TEL[c]
         for j in range(1, len(g)):
-            if g[j, 2] > g[j - 1, 2] and TV_A < g[j, 0] < TV_B: blip(tl0 + (g[j, 0] - TV_A) / SLOW, 76 + 2 * int(g[j, 2]), .06, .06)
+            if g[j, 2] > g[j - 1, 2] and TV_A < g[j, 0] < TV_B and abs(g[j, 0] - RT_CUT) > 0.1: blip(t_of_rt(g[j, 0]), 76 + 2 * min(8, int(g[j, 2])), .06, .06)
     t1 = t_chart + 1.4 + 6.0 + 0.4; blip(t1, 84, .1, .06); blip(t1 + 2.0, 88, .3, .08); blip(t1 + 4.0, 84, .3, .08)
     mix = (song * 0.8 + fx)[:int(TOTAL * music.SR)]
     with wave.open(f"{OUT}/ch02.wav", "wb") as w:

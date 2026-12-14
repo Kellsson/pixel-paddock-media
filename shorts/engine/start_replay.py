@@ -31,6 +31,20 @@ RACES = {
                   objects=os.path.join(HERE, "..", "..", "tracks", "silverstone", "objects_osm.json"),
                   trackdb=os.path.join(HERE, "..", "..", "tracks", "silverstone"), flag=True,
                   smooth="/home/claude/data/gbr26/car_data_start70.json"),
+    # Mexico City GP 2026 (R19): Leclerc P3 -> P2 (13.2 s) -> P1 (33.2 s), official timing
+    "mex26": dict(dir="/home/claude/data/mex26", name="MEXICO CITY GP 2026", ref="HAM", pole="HAM",
+                  grid="HAM RUS LEC ANT VER NOR HAD LIN GAS HUL COL PIA BOR BEA SAI ALB ALO HIR STR PER BOT LAW".split(),
+                  check=[(14.0, ["HAM", "LEC", "ANT", "RUS"]), (34.0, ["LEC", "HAM", "VER"]), (40.0, ["LEC", "HAM", "VER", "ANT"])],
+                  lap1=[("LEC", 1)], T1=(-3.0, 40.0), biome="parking", pit_real=False,
+                  objects=os.path.join(HERE, "..", "..", "tracks", "mexico", "objects_osm.json"),
+                  trackdb=os.path.join(HERE, "..", "..", "tracks", "mexico"), flag=True, smooth="/home/claude/data/mex26/car_data_start70.json"),
+    # Brazilian GP 2026 (R20): Hamilton P20 -> P9 in 43 s (official timing)
+    "bra26": dict(dir="/home/claude/data/bra26", name="BRAZILIAN GP 2026", ref="NOR", pole="NOR",
+                  grid="NOR ANT LAW HUL HAD BEA RUS ALO ALB PIA CAM SAI COL LEC GAS STR BOT LIN BOR HAM VER PER".split(),
+                  check=[(30.0, ["SAI", "HAM", "ALO"]), (45.0, ["PIA", "HAM", "BEA"])],
+                  lap1=[("HAM", 9)], T1=(-3.0, 46.0), biome="parking", pit_real=False,
+                  objects=os.path.join(HERE, "..", "..", "tracks", "interlagos", "objects_osm.json"),
+                  trackdb=os.path.join(HERE, "..", "..", "tracks", "interlagos"), flag=True, smooth="/home/claude/data/bra26/car_data_start70.json"),
 }
 for _k, _c in RACES.items():          # track database style (+ the flag background for the long-form) from track.json
     if _c.get("trackdb") and "style" not in _c:
@@ -197,7 +211,7 @@ def off_pos(c, t):
 def order(t):
     """tower order: official timing; cars without an update yet keep their grid order"""
     if t < 0.5: return sorted(cars, key=lambda c: c["grid"])
-    return sorted(cars, key=lambda c: (off_pos(c["code"], t) or 99, c["grid"]))
+    return sorted(cars, key=lambda c: (off_pos(c["code"], t) or c["grid"], c["grid"]))      # no update yet = still on its grid position (e.g. the leader)
 def on_track(c, t): return not (c["code"] in HIDE and np.interp(t, *HIDE[c["code"]]) > 0.5)     # pit-lane cars (e.g. a pit-lane start) do not count
 def track_order(t): return sorted([c for c in cars if on_track(c, t)], key=lambda c: -state(c, t)[3])
 
