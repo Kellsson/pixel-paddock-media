@@ -14,16 +14,17 @@ MODE = sys.argv[1] if len(sys.argv) > 1 else "still"
 OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, "out"); os.makedirs(OUT, exist_ok=True)
 import sb_v3 as SB, topview as TV, music
 from topview import text, text_w, panel, B
-from ch00_title import ease
+from ch00_title import ease, race_card
 W, H, FPS = 1920, 1080, 30
 RED, YEL, TEAL = SB.TEAM["Ferrari"], SB.HAMC, SB.TEAM["Mercedes"]
 def ctext(im, cx, y, s, p, col, font="ps2p"): text(im, cx, y, s, p, col, font, anchor="c", shadow=None)
 
 # ---- timeline
-A_WIPE, A_HOOK, A_CHART = 1.0, 4.0, 15.0
-B_RT = (-3.0, 38.0); C_RT = (-3.0, 47.0)
+A_WIPE, A_HOOK, A_CHART = 1.0, 4.0, 9.5          # chart shorter (Marius 14 Dec)
+B_RT = (-3.0, 22.5); C_RT = (-3.0, 47.0)          # Mexico ends after turn 2: Ferrari 1-2, point made
+CARD = 3.5                                        # wipe 1 s + race title card 2.5 s, then a wipe into the top view
 LA = A_WIPE + A_HOOK + A_CHART
-LB = 1.0 + (B_RT[1] - B_RT[0]); LC = 1.0 + (C_RT[1] - C_RT[0])
+LB = CARD + 1.0 + (B_RT[1] - B_RT[0]); LC = CARD + 1.0 + (C_RT[1] - C_RT[0])
 t_b = LA; t_c = LA + LB; TOTAL = LA + LB + LC
 
 def wipe(prev, nxt, u, team="Ferrari"):
@@ -67,7 +68,7 @@ def chart(tc):
     if u0 >= 1: ctext(im, zx, y0 - 50, "0", 2, B["mute"], "silk")
     pts = {}
     for i, (name, v) in enumerate(ROWS):
-        ts = 1.2 + 0.4 * i; u = ease((tc - ts) / 0.5)
+        ts = 1.0 + 0.3 * i; u = ease((tc - ts) / 0.4)
         if u <= 0: continue
         y = y0 + i * rh; hl = name in ("Ferrari", "Mercedes"); col = SB.TEAM[name] if hl else B["rule"]
         vv = v * u; xa, xb = (zx, zx + vv * sc) if vv >= 0 else (zx + vv * sc, zx)
@@ -76,12 +77,12 @@ def chart(tc):
         lab = f"{int(round(vv)):+d}"; lx = xb + 16 if v >= 0 else xa - 16
         text(im, lx, y + 4, lab, 3, B["ink"] if hl else B["mute"], anchor="l" if v >= 0 else "r", shadow=None)
         pts[name] = (xb if v >= 0 else xa, y + 20)
-    t1 = 1.2 + 0.4 * len(ROWS) + 0.6
+    t1 = 1.0 + 0.3 * len(ROWS) + 0.6
     if tc > t1 and "Ferrari" in pts:
         u = (tc - t1) / 0.3; bx, by, bw, bh = callout_c(im, 1500, 480, [f"FERRARI +{FER}", "BEST OF THE TOP 4 TEAMS", "GAINED IN EACH OF THE FIRST 7 RACES"], RED, u)
         if u >= 1:
             a = ease((tc - t1 - 0.3) / 0.3); x1, y1 = pts["Ferrari"][0] + 90, pts["Ferrari"][1]; SB.arrow(d, bx, by + bh / 2, bx + (x1 - bx) * a, by + bh / 2 + (y1 - by - bh / 2) * a, col=RED)
-    t2 = t1 + 2.2
+    t2 = t1 + 1.7
     if tc > t2 and "Mercedes" in pts:
         u = (tc - t2) / 0.3; bx, by, bw, bh = callout_c(im, 1500, 760, [f"MERCEDES {MER}", "THE CHAMPIONS LOST PLACES", "ON THE OPENING LAP"], TEAL, u)
         if u >= 1:
@@ -120,7 +121,8 @@ def foot(im):
     s_ = "DATA: OPENF1 LOCATION + CAR DATA (CC BY-NC-SA), FIA TIMING   MAP: (C) OPENSTREETMAP"; tw_ = text_w(s_, 2, "silk")
     panel(im, W - 60 - tw_, H - 58, tw_ + 40, 40, alpha=200); text(im, W - 40, H - 44, s_, 2, B["mute"], "silk", anchor="r", shadow=(10, 9, 8))
 def bottom_box(im, u, big, small, col):
-    w_ = max(text_w(big, 6), text_w(small, 2, "silk")) + 80; h_ = 120; cx = W // 2; y_ = H - 90 - h_; k = 0.6 + 0.4 * ease(u)
+    """result box, top centre (cars run towards the bottom of the frame in Mexico)"""
+    w_ = max(text_w(big, 6), text_w(small, 2, "silk")) + 80; h_ = 120; cx = W // 2; y_ = 40; k = 0.6 + 0.4 * ease(u)
     ImageDraw.Draw(im).rectangle([cx - w_ * k / 2, y_ + h_ * (1 - k) / 2, cx + w_ * k / 2, y_ + h_ * (1 + k) / 2], fill=B["paper"], outline=col, width=5)
     if u >= 1: ctext(im, cx, y_ + 20, big, 6, col); ctext(im, cx, y_ + 82, small, 2, B["ink"], "silk")
 
@@ -149,15 +151,17 @@ def setup_b():
         if rt < 1.5: return SR.cam_target(-1)
         o = SR.track_order(rt)[:3]; return np.mean([SR.state(c, rt)[0] for c in o], 0)
     return SR, cam_path(SR, *B_RT, target)
-B_TAGS = {"LEC": ("LEC", RED), "HAM": ("HAM  POLE", YEL), "RUS": ("RUS", TEAL)}
+B_TAGS = {"LEC": ("LEC", RED), "HAM": ("HAM  POLE", YEL), "RUS": ("RUS", TEAL)}   # both Ferraris + the car Leclerc passes
+MEX_CARD = ("MEXICO", "ROUND 19  -  GRID: HAMILTON P1, LECLERC P3", "Mexico")
 def frame_b(SR, cams, tb, prev):
-    if tb < 1.0: return wipe(prev, frame_b(SR, cams, 1.0, None), tb)
-    rt = B_RT[0] + (tb - 1.0); cam = cams[min(len(cams) - 1, int(round((rt - B_RT[0]) * FPS)))]; zoom = 2.4 - 0.6 * ease((rt - 2.0) / 3.0)
+    if tb < 1.0: return wipe(prev, race_card(0, *MEX_CARD), tb)
+    if tb < CARD: return race_card(tb - 1.0, *MEX_CARD)
+    if tb < CARD + 1.0: return wipe(race_card(CARD - 1.0, *MEX_CARD), frame_b(SR, cams, CARD + 1.0, None), tb - CARD)
+    rt = B_RT[0] + (tb - CARD - 1.0); cam = cams[min(len(cams) - 1, int(round((rt - B_RT[0]) * FPS)))]; zoom = 2.4 - 0.6 * ease((rt - 2.0) / 3.0)
     im, org = SR.world.frame(cam[0], cam[1], zoom); draw_cars(SR, im, org, rt, B_TAGS, zoom)
     SR.tower(im, rt, n=3); head(im, "MEXICO CITY", "MEXICO CITY GP 2026  -  LAP 1"); foot(im)
     if rt < 3: SR.lights(im, rt)
-    if 13.5 <= rt < 33.5: bottom_box(im, (rt - 13.5) / 0.3, "LEC  P3 > P2", "13 SECONDS IN  -  PAST RUSSELL  -  OFFICIAL TIMING", RED)
-    if rt >= 33.5: bottom_box(im, (rt - 33.5) / 0.3, "LEC  P3 > P1", "33 SECONDS IN  -  PAST POLE-SITTER HAMILTON  -  OFFICIAL TIMING", RED)
+    if rt >= 13.5: bottom_box(im, (rt - 13.5) / 0.3, "FERRARI 1-2", "LEC P3 > P2 PAST RUSSELL, HAM HOLDS P1  -  13 SECONDS IN  -  OFFICIAL TIMING", RED)
     return im
 
 # --- C: Brazil, camera on Hamilton
@@ -167,15 +171,40 @@ def setup_c():
         return SR.state(ham, max(rt, -1))[0]
     return SR, cam_path(SR, *C_RT, target)
 C_TAGS = {"HAM": ("HAM", YEL), "LEC": ("LEC", RED)}
+HAM_TICKS = []
+def ham_ticks(SR):
+    """every single place Hamilton gains (Marius 14 Dec: show 19, 18, 17 ... not 20 -> 16). The official timing only updates at
+    timing lines (20->16 at 12.1 s, ->13 at 17.6 s, ...); inside each interval the k places it reports are placed at the moments
+    Hamilton actually passes a car in the replay (track order), else at the official time."""
+    if HAM_TICKS: return HAM_TICKS
+    ups, last = [], 20
+    for t in np.arange(0, C_RT[1], 0.05):
+        p = SR.off_pos("HAM", t)
+        if p and p != last: ups.append((round(t, 2), last, p)); last = p
+    rank = lambda t: [c["code"] for c in SR.track_order(t)].index("HAM")
+    t_prev = 0.0
+    for t_u, p0, p1 in ups:
+        k = p0 - p1; r0 = rank(t_prev); found = []
+        for t in np.arange(t_prev, t_u + 0.01, 0.05):
+            if len(found) < k and rank(t) <= r0 - 1 - len(found): found.append(round(t, 2))
+        times = found if len(found) == k else [t_u - 0.3 * (k - 1 - j) for j in range(k)]
+        HAM_TICKS.extend((tt, p0 - 1 - j) for j, tt in enumerate(times)); t_prev = t_u
+    print("HAM ticks", HAM_TICKS); return HAM_TICKS
 def ham_panel(SR, im, rt):
-    p = SR.off_pos("HAM", rt) if rt >= 0.5 else None; p = p or 20; gain = 20 - p
+    p = 20
+    for tt, pp in ham_ticks(SR):
+        if rt >= tt: p = pp
+    gain = 20 - p
     x0, y0, w = 40, 90, 400; panel(im, x0 - 16, y0 - 10, w, 200, edge=YEL)
     ctext(im, x0 - 16 + w // 2, y0 + 8, "HAMILTON", 3, B["mute"], "silk")
     ctext(im, x0 - 16 + w // 2, y0 + 48, f"P{p}", 9, YEL)
     ctext(im, x0 - 16 + w // 2, y0 + 140, f"GRID P20   +{gain} PLACES" if gain else "GRID P20", 3, B["ink"], "silk")
+BRA_CARD = ("BRAZIL", "ROUND 20  -  GRID: HAMILTON P20, LECLERC P14", "Brazil")
 def frame_c(SR, cams, tc, prev):
-    if tc < 1.0: return wipe(prev, frame_c(SR, cams, 1.0, None), tc)
-    rt = C_RT[0] + (tc - 1.0); cam = cams[min(len(cams) - 1, int(round((rt - C_RT[0]) * FPS)))]; zoom = 2.4 - 0.4 * ease((rt - 2.0) / 3.0)
+    if tc < 1.0: return wipe(prev, race_card(0, *BRA_CARD), tc)
+    if tc < CARD: return race_card(tc - 1.0, *BRA_CARD)
+    if tc < CARD + 1.0: return wipe(race_card(CARD - 1.0, *BRA_CARD), frame_c(SR, cams, CARD + 1.0, None), tc - CARD)
+    rt = C_RT[0] + (tc - CARD - 1.0); cam = cams[min(len(cams) - 1, int(round((rt - C_RT[0]) * FPS)))]; zoom = 2.4 - 0.4 * ease((rt - 2.0) / 3.0)
     im, org = SR.world.frame(cam[0], cam[1], zoom); draw_cars(SR, im, org, rt, C_TAGS, zoom)
     ham_panel(SR, im, rt); head(im, "INTERLAGOS", "BRAZILIAN GP 2026  -  LAP 1"); foot(im)
     if rt < 3: SR.lights(im, rt)
@@ -201,13 +230,14 @@ def prev_ch02():
 def events():
     """sound cues (time, midi, dur, vol)"""
     ev = [(A_WIPE + k * 0.05, 76 + k % 8, .03, .04) for k in range(30)] + [(A_WIPE + 1.8, 84, .4, .08)]
-    for i in range(len(ROWS)): ev.append((A_WIPE + A_HOOK + 1.2 + 0.4 * i, 72 + i, .08, .05))
-    t1 = A_WIPE + A_HOOK + 1.2 + 0.4 * len(ROWS) + 0.6; ev += [(t1, 88, .3, .08), (t1 + 2.2, 64, .3, .08)]
-    for k in range(5): ev.append((t_b + 1.0 + (-5 + k - B_RT[0]), 69, .25, .09)) if -5 + k >= B_RT[0] else None
-    ev += [(t_b + 1.0 - B_RT[0], 81, .5, .11), (t_b + 1.0 + 13.5 - B_RT[0], 84, .3, .08), (t_b + 1.0 + 33.5 - B_RT[0], 88, .5, .1)]
-    ev += [(t_c + 1.0 - C_RT[0] + rt, 69, .25, .09) for rt in (-3, -2, -1)] + [(t_c + 1.0 - C_RT[0], 81, .5, .11)]
-    for tt in (12.1, 17.6, 25.4, 28.6, 38.9, 42.6): ev.append((t_c + 1.0 - C_RT[0] + tt, 84, .15, .08))   # HAM official position updates
-    ev.append((t_c + 1.0 - C_RT[0] + 43.0, 88, .5, .1))
+    for i in range(len(ROWS)): ev.append((A_WIPE + A_HOOK + 1.0 + 0.3 * i, 72 + i, .08, .05))
+    t1 = A_WIPE + A_HOOK + 1.0 + 0.3 * len(ROWS) + 0.6; ev += [(t1, 88, .3, .08), (t1 + 1.7, 64, .3, .08)]
+    ob, oc = t_b + CARD + 1.0 - B_RT[0], t_c + CARD + 1.0 - C_RT[0]           # video time of lights out
+    ev += [(t_b + 1.0 + 0.8, 79, .3, .07), (t_c + 1.0 + 0.8, 79, .3, .07)]     # race cards
+    ev += [(ob + rt, 69, .25, .09) for rt in (-3, -2, -1)] + [(ob, 81, .5, .11), (ob + 13.5, 88, .5, .1)]
+    ev += [(oc + rt, 69, .25, .09) for rt in (-3, -2, -1)] + [(oc, 81, .5, .11)]
+    for tt, pp in json.load(open(f"{OUT}/ham_ticks.json")): ev.append((t_c + CARD + 1.0 - C_RT[0] + tt, 72 + (20 - pp), .15, .08))   # every place gained
+    ev.append((t_c + CARD + 1.0 - C_RT[0] + 43.0, 88, .5, .1))
     return ev
 
 if __name__ == "__main__":
@@ -215,21 +245,22 @@ if __name__ == "__main__":
         prev = prev_ch02()
         for t in (0.5, 2.5, A_WIPE + A_HOOK + 7.0, LA - 0.1): frame_a(t, prev).save(f"{OUT}/c3a_{t:05.2f}.png")
         SR, cams = setup_b()
-        for rt in (-2, 4, 14, 34): frame_b(SR, cams, 1.0 + rt - B_RT[0], None).save(f"{OUT}/c3b_{rt:+05.1f}.png")
+        frame_b(SR, cams, 2.5, None).save(f"{OUT}/c3b_card.png")
+        for rt in (-2, 4, 14, 22.4): frame_b(SR, cams, CARD + 1.0 + rt - B_RT[0], None).save(f"{OUT}/c3b_{rt:+05.1f}.png")
         del SR
         SR, cams = setup_c()
-        for rt in (-2, 6, 18, 44): frame_c(SR, cams, 1.0 + rt - C_RT[0], None).save(f"{OUT}/c3c_{rt:+05.1f}.png")
+        for rt in (1, 6, 9, 13, 18, 44): frame_c(SR, cams, CARD + 1.0 + rt - C_RT[0], None).save(f"{OUT}/c3c_{rt:+05.1f}.png")
         print("total", TOTAL); sys.exit()
     if MODE == "a":
         prev = prev_ch02(); encode("ch03_a", int(LA * FPS), lambda t: frame_a(t, prev))
     elif MODE == "b":
         prev = Image.open(f"{OUT}/ch03_a_last.png").convert("RGB"); SR, cams = setup_b(); encode("ch03_b", int(LB * FPS), lambda t: frame_b(SR, cams, t, prev))
     elif MODE == "c":
-        prev = Image.open(f"{OUT}/ch03_b_last.png").convert("RGB"); SR, cams = setup_c(); encode("ch03_c", int(LC * FPS), lambda t: frame_c(SR, cams, t, prev))
+        prev = Image.open(f"{OUT}/ch03_b_last.png").convert("RGB"); SR, cams = setup_c(); json.dump(ham_ticks(SR), open(f"{OUT}/ham_ticks.json", "w")); encode("ch03_c", int(LC * FPS), lambda t: frame_c(SR, cams, t, prev))
     elif MODE == "video":
         for m in ("a", "b", "c", "mix"): subprocess.run([sys.executable, __file__, m, OUT], check=True)
     elif MODE == "mix":
-        song = music.song(TOTAL + 1, [(0, "title"), (A_WIPE + A_HOOK, "tension"), (t_b + 1.0 - B_RT[0], "race"), (t_c, "tension"), (t_c + 1.0 - C_RT[0], "race")])
+        song = music.song(TOTAL + 1, [(0, "title"), (A_WIPE + A_HOOK, "tension"), (t_b + CARD + 1.0 - B_RT[0], "race"), (t_c, "tension"), (t_c + CARD + 1.0 - C_RT[0], "race")])
         fx = np.zeros(len(song))
         for t, m, du, v in events():
             n = int(du * music.SR); i0 = int(t * music.SR); tt = np.arange(n) / music.SR

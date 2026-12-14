@@ -122,8 +122,13 @@ if DB:   # data line s -> master s: continuity-constrained projection (corners s
     for _i in range(_NC):
         _cand = np.arange(_cur - 5, _cur + 40); _d = np.hypot(*(world.C[_cand % _NW] - DATAL[_i]).T)
         _cur = int(_cand[np.argmin(_d)]); _ms[_i] = _cur
-    _ms = np.maximum.accumulate(ndi_g(_ms, 8.0))
-    MAP_S = lambda sf: np.interp(sf % _NC, np.arange(_NC), _ms, period=None) + np.floor_divide(sf, _NC) * world.L
+    # close the lap: the data line and the drawn track differ in length (e.g. Interlagos 4216 vs 4258 m), so spread the closing
+    # mismatch evenly over the whole lap, then smooth periodically (no jump / flat step at the line - cars used to jump there)
+    _lin = np.arange(_NC) * world.L / _NC
+    _ms = _ms + ((_ms[0] + world.L) - _ms[-1] - world.L / _NC) * np.arange(_NC) / _NC
+    _ms = np.maximum.accumulate(ndi_g(_ms - _lin, 8.0, mode="wrap") + _lin)
+    _msx = np.append(_ms, _ms[0] + world.L)          # closing point: no flat step / jump in the last metre before the data line wraps
+    MAP_S = lambda sf: np.interp(sf % _NC, np.arange(_NC + 1), _msx) + np.floor_divide(sf, _NC) * world.L
 
 # ---- car tracks
 cars = []; HIDE = {}
@@ -177,7 +182,13 @@ if DB and CFG.get("smooth"):
     S_POLE = float(np.median(_pole["sf"][_m])); SIDE = 1.0 if np.median(_pole["lat"][_m]) >= 0 else -1.0
     for c in cars:
         n = str(num[c["code"]])
-        if n not in _cd or (c["code"] in HIDE and HIDE[c["code"]][1][np.searchsorted(HIDE[c["code"]][0], -1)] > 0.5): continue   # pit-lane start: unchanged
+        pit_start = c["code"] in HIDE and HIDE[c["code"]][1][np.searchsorted(HIDE[c["code"]][0], -1)] > 0.5
+        if n not in _cd or pit_start:          # pit-lane start / no telemetry: no grid slot, just the real line smoothed (was jerky)
+            tt_ = TT[(TT >= c["t"][0]) & (TT <= c["t"][-1])]
+            sF = ndi_g(np.interp(tt_, c["t"], c["sf"]), 18); latF = ndi_g(np.interp(tt_, c["t"], c["lat"]), 24)
+            sw = MAP_S(sF); k0 = np.floor(sw).astype(int) % len(world.C); k1 = (k0 + 1) % len(world.C); f = (sw - np.floor(sw))[:, None]
+            P = world.C[k0] * (1 - f) + world.C[k1] * f + (world.Nrm[k0] * (1 - f) + world.Nrm[k1] * f) * latF[:, None]
+            c.update(sp=CubicSpline(tt_, P), t=tt_, s=sF - len(DATAL), smooth=True); continue
         a_ = np.array(sorted(((dt.datetime.fromisoformat(x["date"]) - T0).total_seconds(), x["speed"] / 3.6) for x in _cd[n]))
         v = np.clip(PchipInterpolator(a_[:, 0], a_[:, 1], extrapolate=False)(TT), 0, None); v = np.nan_to_num(v)
         sg = S_POLE - 8.0 * (c["grid"] - 1); lg = SIDE * (2.2 if c["grid"] % 2 else -2.2)

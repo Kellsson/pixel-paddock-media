@@ -14,7 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 import ch00_cold_open as C0                      # Silverstone replay (start_replay gbr26), tags, head/foot
 SR, SB, TV, music = C0.SR, C0.SB, C0.TV, C0.music
 from topview import text, text_w, panel, B
-from ch00_title import ease
+from ch00_title import ease, race_card
 MODE, OUT = C0.MODE, C0.OUT
 W, H, FPS = 1920, 1080, 30
 RED, YEL, TEAL = SB.TEAM["Ferrari"], SB.HAMC, SB.TEAM["Mercedes"]
@@ -46,7 +46,8 @@ print(f"max LEC-ANT {D_MAX} km/h at {T_MAX:.2f} s; 200 km/h LEC {t_at('LEC',200)
 T_WIPE, T_OPEN, T_CARDS, T_CHART = 1.0, 3.0, 17.0, 15.0
 RT_CUT = 6.0                                     # race time at which the chart cuts in
 t_open = T_WIPE; t_cards = t_open + T_OPEN; t_tv = t_cards + T_CARDS
-t_tv1 = t_tv + 1.0                               # top view part 1: race time TV_A .. RT_CUT
+t_tv1 = t_tv + 1.0 + 2.5 + 1.0                   # wipe -> race card (2.5 s) -> wipe; top view part 1: race time TV_A .. RT_CUT
+GBR_CARD = ("GREAT BRITAIN", "ROUND 9  -  GRID: LECLERC P2, HAMILTON P3", "UK")
 t_chart = t_tv1 + (RT_CUT - (-3.0)) + 1.0        # wipe to the chart
 t_tv2 = t_chart + T_CHART + 1.0                  # wipe back, part 2: RT_CUT .. TV_B
 TOTAL = t_tv2 + (24.0 - RT_CUT)
@@ -232,7 +233,9 @@ def frame_at(t):
     if t < t_cards + 0.4: return Image.blend(opener(T_OPEN), cards(0), (t - t_cards) / 0.4)
     if t < t_tv: return cards(t - t_cards)
     cut = RT_CUT - TV_A
-    if t < t_tv1: return wipe(cards(T_CARDS), topview(0), (t - t_tv) / 1.0)
+    if t < t_tv + 1.0: return wipe(cards(T_CARDS), race_card(0, *GBR_CARD), (t - t_tv) / 1.0)
+    if t < t_tv + 3.5: return race_card(t - t_tv - 1.0, *GBR_CARD)
+    if t < t_tv1: return wipe(race_card(2.5, *GBR_CARD), topview(0), (t - t_tv - 3.5) / 1.0)
     if t < t_chart - 1.0: return topview(t - t_tv1)
     if t < t_chart: return wipe(topview(cut), chart(0), (t - (t_chart - 1.0)) / 1.0)
     if t < t_tv2 - 1.0: return chart(t - t_chart)

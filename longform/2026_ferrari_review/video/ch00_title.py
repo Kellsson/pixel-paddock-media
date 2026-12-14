@@ -33,3 +33,22 @@ def title_page(t):
     if tt > 4.3: ctext(page, W // 2, 960, "23 GRANDS PRIX", 3, B["ink"])
     text(page, W - 60, H - 56, "THE PIXEL PADDOCK", 2, B["rule"], "silk", anchor="r", shadow=None)
     return page
+
+def race_card(t, country, sub, flag_key):
+    """title card before a top-view start (Marius 14 Dec): big pixel flag, COUNTRY, green 'RACE START' box, one line of context;
+    builds up in ~1.2 s, text centred"""
+    import flags as FL
+    page = SB.bg(); d = ImageDraw.Draw(page)
+    u = ease(t / 0.35)
+    if u > 0:
+        f = FL.flag(flag_key, 14); fw = int(f.width * (0.7 + 0.3 * u)); f = f.resize((fw, int(f.height * fw / f.width)), Image.NEAREST)
+        page.paste(f, (W // 2 - f.width // 2, 300 - f.height // 2), f)
+    if t > 0.3:
+        n = min(len(country), int((t - 0.3) / 0.05) + 1); ctext(page, W // 2, 470, country[:n], 10, B["ink"])
+    if t > 0.8:
+        w = text_w("RACE START", 6) + 80; uu = ease((t - 0.8) / 0.3); ww = int(w * uu)
+        d.rectangle([W // 2 - ww // 2, 640, W // 2 + ww // 2, 740], fill=B["acc"])
+        if uu >= 1: ctext(page, W // 2, 664, "RACE START", 6, B["paper"])
+    if t > 1.2: ctext(page, W // 2, 800, sub, 3, B["mute"], "silk")
+    text(page, W - 60, H - 56, "THE PIXEL PADDOCK", 2, B["rule"], "silk", anchor="r", shadow=None)
+    return page
