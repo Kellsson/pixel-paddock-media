@@ -3,7 +3,8 @@ A) wipe from chapter 1, chapter opener
 B) explainer: three cards build up (no MGU-H -> turbo lag / Ferrari's smaller turbo spools faster / the price: less peak power),
    spinning pixel turbos, sources on screen. Facts with >= 2 sources: The Race 19.02.26 + 19.05.26, Motor Sport 27.03.26, Autosport,
    RacingNews365 (no horsepower figures - the reported numbers disagree).
-C) Silverstone start in top view at half speed, tight on rows 1-2, live speed + gear from OpenF1 car_data (local only)
+C) Silverstone start in top view, real time, from the grid to past the first corners (Ferrari 1-2), top-3 timing tower;
+   smooth grid + launch from start_replay "smooth" (telemetry speed pulled onto the real location)
 D) hero chart: speed over the first 8 s after lights out, LEC/HAM vs ANT/RUS, callouts
 Usage: python3 ch02_gamble.py [still|video] [out_dir]"""
 import os, sys, math, json, subprocess, wave, datetime as dt
@@ -41,9 +42,9 @@ EQUAL_UNTIL = max(t for t in TS if 0 < t < 4 and abs(spd("LEC", t) - spd("ANT", 
 print(f"max LEC-ANT {D_MAX} km/h at {T_MAX:.2f} s; 200 km/h LEC {t_at('LEC',200):.2f} ANT {t_at('ANT',200):.2f} (+{D200:.2f}); equal until {EQUAL_UNTIL:.2f} s")
 
 # ---- timeline
-T_WIPE, T_OPEN, T_CARDS, T_TV, T_CHART = 1.0, 3.0, 17.0, 15.0, 15.0
+T_WIPE, T_OPEN, T_CARDS, T_TV, T_CHART = 1.0, 3.0, 17.0, 29.0, 15.0
 t_open = T_WIPE; t_cards = t_open + T_OPEN; t_tv = t_cards + T_CARDS; t_chart = t_tv + T_TV; TOTAL = t_chart + T_CHART
-TV_A, TV_B, SLOW = -2.0, 6.0, 0.5               # race time shown in the top view, at half speed
+TV_A, TV_B, SLOW = -3.0, 24.0, 1.0              # race time shown in the top view, real time (Marius 14 Dec), on past the first corners
 
 def wipe(prev, nxt, u, team="Ferrari"):
     spr = TV.car_image(team, 10).rotate(-90, resample=Image.NEAREST, expand=True)
@@ -126,22 +127,34 @@ def speed_panel(im, t):
         bw = (w - 170) * min(1, v / 260); ImageDraw.Draw(im).rectangle([x0, y + 40, x0 + bw, y + 54], fill=COL[c])
         text(im, x0 + w - 40, y + 34, f"GEAR {gear(c, t) if t > 0 else 1}", 2, B["mute"], "silk", anchor="r", shadow=None)
     ImageDraw.Draw(im).line([(x0, y0 + 2 * rh - 4), (x0 + w - 40, y0 + 2 * rh - 4)], fill=B["rule"], width=2)
+CAMS = []
+def cam_zoom(tv):
+    """smoothed camera path (EMA over the frames, computed once) + zoom 2.4 on the grid easing to 1.8 after the launch"""
+    if not CAMS:
+        cam = SR.cam_target(TV_A).astype(float)
+        for i in range(int((TV_B - TV_A) * FPS) + 2):
+            rt = TV_A + i / FPS; cam = cam + (SR.cam_target(min(rt, -0.5) if rt < 1.5 else rt) - cam) * (0.12 if rt < 2 else 0.18); CAMS.append(cam.copy())
+    i = min(len(CAMS) - 1, int(round(tv * FPS))); rt = TV_A + tv
+    return CAMS[i], 2.4 - 0.6 * ease((rt - 2.0) / 3.0)
 def topview(tv):
-    rt = TV_A + tv * SLOW; cam = SR.cam_target(min(rt, -0.5) if rt < 2 else rt)
-    im, org = SR.world.frame(cam[0], cam[1], 2.4); xy = {}
+    rt = TV_A + tv * SLOW; cam, zoom = cam_zoom(tv)
+    im, org = SR.world.frame(cam[0], cam[1], zoom); xy = {}
     for c in sorted(SR.cars, key=lambda c: c["code"] in TAGS4):
         if rt < c["t"][0] or rt > c["t"][-1]: continue
         if c["code"] in SR.HIDE and np.interp(rt, *SR.HIDE[c["code"]]) > 0.5: continue
         p, hd, kmh, s = SR.state(c, rt); x, y = SR.world.screen(p, org)
-        if -80 < x < W + 80 and -80 < y < H + 80: TV.draw_car(im, c["team"], x, y, hd, k=4); xy[c["code"]] = (x, y, hd)
+        if -80 < x < W + 80 and -80 < y < H + 80: TV.draw_car(im, c["team"], x, y, hd, k=4 if zoom > 2.1 else 3); xy[c["code"]] = (x, y, hd)
     C0.PLACED.clear()
     for code, col in TAGS4.items():
         if code in xy and 40 < xy[code][0] < W - 40 and 40 < xy[code][1] < H - 40: C0.tag(im, *xy[code], code, col)
-    speed_panel(im, rt); C0.head(im)
-    s_ = "DATA: OPENF1 CAR DATA + LOCATION (CC BY-NC-SA)   MAP: (C) OPENSTREETMAP"; tw_ = text_w(s_, 2, "silk")
+    SR.tower(im, rt, n=3); C0.head(im)
+    if rt >= 11.5:                                       # official timing: LEC P1 at 11.0 s, HAM P2 at 11.3 s
+        u = ease((rt - 11.5) / 0.3); w_, h_ = 560, 120; cx = W // 2; y_ = H - 90 - h_; k = 0.6 + 0.4 * u
+        ImageDraw.Draw(im).rectangle([cx - w_ * k / 2, y_ + h_ * (1 - k) / 2, cx + w_ * k / 2, y_ + h_ * (1 + k) / 2], fill=B["paper"], outline=RED, width=5)
+        if u >= 1: ctext(im, cx, y_ + 20, "FERRARI 1-2", 6, RED); ctext(im, cx, y_ + 82, "11 SECONDS IN  -  OFFICIAL TIMING", 2, B["ink"], "silk")
+    s_ = "DATA: OPENF1 LOCATION + CAR DATA (CC BY-NC-SA), FIA TIMING   MAP: (C) OPENSTREETMAP"; tw_ = text_w(s_, 2, "silk")
     panel(im, W - 60 - tw_, H - 58, tw_ + 40, 40, alpha=200); text(im, W - 40, H - 44, s_, 2, B["mute"], "silk", anchor="r", shadow=(10, 9, 8))
     if rt < 3: SR.lights(im, rt)
-    panel(im, 1680, 150, 200, 60, edge=B["acc"]); ctext(im, 1780, 166, "0.5X", 4, B["acc"])
     return im
 
 # ---- hero chart: speed traces
@@ -219,7 +232,7 @@ def frame_at(t):
 
 if __name__ == "__main__":
     if MODE == "still":
-        for t in (t_cards + 14.5, t_tv + 1.0 + 2 * 2.0, t_tv + 1.0 + 2 * 6.5, t_chart + 9.0, TOTAL - 0.1): frame_at(t).save(f"{OUT}/c2_{t:05.2f}.png")
+        for t in (t_tv + 1.5, t_tv + 1.0 + 3 + 1.5, t_tv + 1.0 + 3 + 4.0, t_tv + 1.0 + 3 + 8.0, t_tv + 1.0 + 3 + 13.0, t_tv + 1.0 + 3 + 20.0): frame_at(t).save(f"{OUT}/c2_{t:05.2f}.png")
         print("total", TOTAL); sys.exit()
     tmp = f"{OUT}/ch02.tmp.mp4"
     ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",

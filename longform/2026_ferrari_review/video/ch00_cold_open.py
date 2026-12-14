@@ -41,13 +41,15 @@ def foot(im):
     s_ = "DATA: OPENF1 (CC BY-NC-SA), FIA TIMING   MAP: (C) OPENSTREETMAP"; panel(im, W - 60 - text_w(s_, 2, "silk"), H - 58, text_w(s_, 2, "silk") + 40, 40, alpha=200)
     text(im, W - 40, H - 44, "DATA: OPENF1 (CC BY-NC-SA), FIA TIMING   MAP: (C) OPENSTREETMAP", 2, B["mute"], "silk", anchor="r", shadow=(10, 9, 8))
 
-PLACED = []
+PLACED = []; TAG_R = {}
 def tag(im, x, y, hd, code, col):
     """name tag beside the car (left of its heading), joined by a line; moved further out if it would hit another tag; text centred"""
     a = math.radians(hd + 90); lab = LABEL.get(code, code); w = text_w(lab, 3, "silk") + 24; h = 40
     for r in range(78, 300, 24):
         ox, oy = math.cos(a) * r, -math.sin(a) * r; bx, by = int(x + ox - w / 2), int(y + oy - h / 2)
         if not any(bx < X + Wd + 8 and X < bx + w + 8 and by < Y + Hd + 8 and Y < by + h + 8 for X, Y, Wd, Hd in PLACED): break
+    r = TAG_R[code] = TAG_R.get(code, r) + (r - TAG_R.get(code, r)) * 0.15     # glide to the new distance instead of jumping
+    ox, oy = math.cos(a) * r, -math.sin(a) * r; bx, by = int(x + ox - w / 2), int(y + oy - h / 2)
     PLACED.append((bx, by, w, h)); ox, oy = ox * (1 - 30 / r), oy * (1 - 30 / r)
     ImageDraw.Draw(im).line([(x + ox * 0.35, y + oy * 0.35), (x + ox, y + oy)], fill=col, width=4)
     panel(im, bx, by, w, h, edge=col, alpha=245); ctext(im, bx + w // 2, by + 9, lab, 3, B["ink"], "silk")

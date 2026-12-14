@@ -29,7 +29,8 @@ RACES = {
                   check=[(11.0, ["LEC", "ANT"]), (11.5, ["LEC", "HAM", "ANT"]), (20.0, ["LEC", "HAM", "ANT"])],
                   lap1=[("LEC", 1), ("HAM", 2)], T1=(-6.0, 12.0), biome="parking", pit_real=False,
                   objects=os.path.join(HERE, "..", "..", "tracks", "silverstone", "objects_osm.json"),
-                  trackdb=os.path.join(HERE, "..", "..", "tracks", "silverstone"), flag=True),
+                  trackdb=os.path.join(HERE, "..", "..", "tracks", "silverstone"), flag=True,
+                  smooth="/home/claude/data/gbr26/car_data_start70.json"),
 }
 for _k, _c in RACES.items():          # track database style (+ the flag background for the long-form) from track.json
     if _c.get("trackdb") and "style" not in _c:
@@ -147,7 +148,32 @@ for c, g in GRID.items():
     else:
         sp = CubicSpline(t, p)
         s = idx - NC                                                 # 0 at the start line, grid negative
-    cars.append(dict(code=c, team=team[c], grid=g, sp=sp, t=t, s=s))
+    cars.append(dict(code=c, team=team[c], grid=g, sp=sp, t=t, s=s, **({"sf": sf, "lat": lat} if DB else {})))
+
+if DB and CFG.get("smooth"):
+    # Smooth start (Marius, 14 Dec): the raw location is ~4 Hz GPS-like noise, so the grid looked irregular and the launch jerky.
+    # - grid: official slots, 8 m apart, staggered +-2.2 m, pole slot from the pole-sitter's median position
+    # - distance: integral of the car's own telemetry speed (OpenF1 car_data), pulled onto the real (smoothed) location
+    #   with a slow correction that ramps in over the first 5 s -> order and gaps stay real, motion is smooth
+    # - lateral: grid slot until lights out, then blends into the smoothed real line over 4 s
+    from scipy.interpolate import PchipInterpolator
+    _cd = json.load(open(CFG["smooth"])); TT = np.arange(-10, 68, 1 / 30); _dt = 1 / 30
+    sstep = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1))
+    _pole = next(c for c in cars if c["grid"] == 1); _m = (_pole["t"] > -6) & (_pole["t"] < -1)
+    S_POLE = float(np.median(_pole["sf"][_m])); SIDE = 1.0 if np.median(_pole["lat"][_m]) >= 0 else -1.0
+    for c in cars:
+        n = str(num[c["code"]])
+        if n not in _cd or (c["code"] in HIDE and HIDE[c["code"]][1][np.searchsorted(HIDE[c["code"]][0], -1)] > 0.5): continue   # pit-lane start: unchanged
+        a_ = np.array(sorted(((dt.datetime.fromisoformat(x["date"]) - T0).total_seconds(), x["speed"] / 3.6) for x in _cd[n]))
+        v = np.clip(PchipInterpolator(a_[:, 0], a_[:, 1], extrapolate=False)(TT), 0, None); v = np.nan_to_num(v)
+        sg = S_POLE - 8.0 * (c["grid"] - 1); lg = SIDE * (2.2 if c["grid"] % 2 else -2.2)
+        s_int = sg + np.concatenate([[0], np.cumsum((v[1:] + v[:-1]) / 2 * _dt)]); s_int -= s_int[np.searchsorted(TT, 0)] - sg
+        sf_raw = ndi_g(np.interp(TT, c["t"], c["sf"]), 18); corr = ndi_g(sf_raw - s_int, 45)
+        sF = s_int + sstep(TT / 5.0) * corr
+        latF = lg + sstep(TT / 4.0) * (ndi_g(np.interp(TT, c["t"], c["lat"]), 24) - lg)
+        sw = MAP_S(sF); k0 = np.floor(sw).astype(int) % len(world.C); k1 = (k0 + 1) % len(world.C); f = (sw - np.floor(sw))[:, None]
+        P = world.C[k0] * (1 - f) + world.C[k1] * f + (world.Nrm[k0] * (1 - f) + world.Nrm[k1] * f) * latF[:, None]
+        c.update(sp=CubicSpline(TT, P), t=TT, s=sF - len(DATAL), smooth=True)
 
 def state(car, t):
     """position, heading (deg), speed (km/h), race distance at time t"""
