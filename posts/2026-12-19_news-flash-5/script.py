@@ -1,7 +1,7 @@
 import os, sys, random, subprocess, shutil
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from PIL import Image, ImageDraw
-exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"post_fri.py")).read().split("def slide(")[0].replace('"out_fri"','"out_flash5"').replace('DATE = "07.11.26"','DATE = "19.12.26"').replace('HUD = "23.70S 46.70W"','HUD = "NEWS FLASH 05"'))
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"post_fri.py")).read().split("def slide(")[0].replace('"out_fri"','"out_flash5"').replace('DATE = "07.11.26"','DATE = "20.12.26"').replace('HUD = "23.70S 46.70W"','HUD = "NEWS FLASH 05"'))
 from pp2 import SECT, flag
 # NEWS FLASH No. 5 (19.12.26) – Marius OK 19.12. ("Ja gerne newsflash bauen")
 # Sources (2+ each):
