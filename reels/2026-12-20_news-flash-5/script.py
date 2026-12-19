@@ -1,156 +1,133 @@
 import os, sys, random, subprocess
 HERE = os.path.dirname(os.path.abspath(__file__))
 src = open(os.path.join(HERE, "post_newsflash5.py")).read()
-exec(src.split("def ch_fer")[0])          # setup: fonts, colours, STORIES, HEAD, tx, r, hx ...
-exec(src[src.index("def tabs_at"):src.index("def footer_at")])
-from pp import para
-# NEWS FLASH No. 5 – REEL with charts that build up (Marius 19.12.: "reel bauen mit sich aufbauenden grafiken")
-# Same facts/sources as post_newsflash5.py. 1080x1920, 30 fps.
+exec(src.split("def ch_fer")[0])          # setup: fonts, colours, STORIES, tx, r, hx ...
+import pp
+from pp import wrap, cap, snap
+# NEWS FLASH No. 5 – REEL v2 (Marius 19.12.: less text, more time to read, bigger fonts,
+#  only headline + graphic; title slide = "F1 NEWS FLASH" + date). Same facts/sources as post_newsflash5.py.
 RW, RH, FPS = 1080, 1920, 30
+pp.FONTS["headxl"] = (pp.FONTS["head"][0], 8, 7)
 OUTDIR = os.path.join(HERE, "..", "..", "reels", "2026-12-20_news-flash-5"); os.makedirs(OUTDIR, exist_ok=True)
+ORDER = ["mcl", "fer", "cad"]
+RHEAD = {"mcl": "LAMBIASE|TO MCLAREN|ON 1 JULY", "fer": "ANOTHER EXIT|AT FERRARI", "cad": "CADILLAC OPENS|ITS F1 ENGINE|FACTORY"}
+CW, CH_ = 140, 112; SC = 7                 # chart canvas, scaled x7 -> 980 px wide
 
 def cl(x): return max(0.0, min(1.0, x))
 def seg(p, a, b): return cl((p - a) / (b - a))
 def ease(x): return 1 - (1 - x) ** 3
+def rtx(d, xr, y, s, c, sc=1): tx(d, xr - len(s)*4*sc + sc, y, s, c, sc)
 
-# ---------- animated charts (p = 0..1)
 def ch_mcl(p):
-    im = Image.new("RGB", (200, SHC), BG); d = ImageDraw.Draw(im)
-    tx(d, 6, 4, "GIANPIERO LAMBIASE", INK); tx(d, 6, 12, "BY SEASON SINCE 2015", MUT)
-    X = lambda yr: 46 + (yr - 2015) * 9
-    H1, H2, END = X(2027), X(2027) + 21, 194
-    g = seg(p, 0, .12)
+    im = Image.new("RGB", (CW, CH_), BG); d = ImageDraw.Draw(im)
+    X = lambda yr: 6 + (yr - 2015) * 8          # 2015-2026
+    H1, H2, END = X(2027), X(2027) + 16, 134    # 2027 zoomed: Jan-Jun / Jul-Dec
+    g = seg(p, 0, .1)
     for yr in range(2015, 2027):
-        if (yr - 2015) / 12 <= g:
-            r(d, X(yr), 31, X(yr), 82, BOXC)
-            if yr % 3 == 0: tx(d, X(yr) + 1, 24, str(yr), MUT)
-    if g >= 1: r(d, H1, 31, H1, 82, BOXC); r(d, END, 31, END, 82, BOXC); tx(d, H1 + 12, 24, "2027", GREEN)
-    rows = [("RED BULL", X(2015) + 1, H1 - 1, RBR, "2015-2026", .12, .40),
-            ("ENG. VER", X(2016) + 1, H1 - 1, hx("#5b8fe0"), "4 TITLES", .30, .55),
-            ("LEAVE", H1 + 1, H2 - 1, MUT, "JAN", .55, .65),
-            ("MCLAREN", H2 + 1, END - 1, MCL, "JUL", .65, .75)]
-    for k, (nm, a, b_, c, lab, t0, t1) in enumerate(rows):
-        q = ease(seg(p, t0, t1)); y = 34 + k*12
-        if q <= 0: continue
-        tx(d, 6, y + 3, nm, INK)
-        e = a + int((b_ - a) * q); r(d, a, y, max(a, e), y + 9, c)
-        if q >= 1: tx(d, a + (4 if len(lab) > 3 else 3), y + 3, lab, BG)
-    if p > .80: tx(d, 6, 96, "4 TITLES WITH VERSTAPPEN, 2021-24", MUT)
-    if p > .85: tx(d, 6, 106, "GARDENING LEAVE UNTIL 30 JUNE", MUT)
-    if p > .92: tx(d, 6, 128, "1 JULY 2027: CHIEF RACING OFFICER", GREEN)
+        if (yr - 2015) / 11 <= g: r(d, X(yr), 14, X(yr), 78, BOXC)
+    if g > 0: tx(d, 6, 4, "2015", MUT)
+    if g >= 1: r(d, H1, 14, H1, 78, BOXC); r(d, END, 14, END, 78, BOXC); tx(d, H1 + 2, 4, "2027", GREEN)
+    q = ease(seg(p, .1, .45))
+    if q > 0:
+        r(d, X(2015) + 1, 18, X(2015) + 1 + int((H1 - 2 - X(2015)) * q), 32, RBR)
+        if q >= 1: tx(d, 10, 23, "RED BULL", BG)
+    q = ease(seg(p, .5, .62))
+    if q > 0:
+        r(d, H1 + 1, 40, H1 + 1 + int((H2 - 2 - H1) * q), 54, MUT); rtx(d, H1 - 3, 45, "LEAVE", MUT)
+    q = ease(seg(p, .67, .8))
+    if q > 0:
+        r(d, H2 + 1, 62, H2 + 1 + int((END - 2 - H2) * q), 76, MCL); rtx(d, H2 - 3, 67, "MCLAREN", INK)
+    if p > .88: tx(d, 6, 92, "1 JULY 2027", GREEN, 2)
     return im
 
 def ch_fer(p):
-    im = Image.new("RGB", (200, SHC), BG); d = ImageDraw.Draw(im)
-    tx(d, 6, 4, "MATTEO TOGNINALLI", INK); tx(d, 6, 12, "20+ YEARS AT FERRARI", MUT)
-    X = lambda yr: 10 + (yr - 2016) * 16
-    g = seg(p, 0, .12)
-    for yr in range(2016, 2027):
-        if (yr - 2016) / 10 <= g: tx(d, X(yr) + 4, 24, str(yr)[2:], MUT); r(d, X(yr), 31, X(yr), 52, BOXC)
-    q = ease(seg(p, .12, .45))
+    im = Image.new("RGB", (CW, CH_), BG); d = ImageDraw.Draw(im)
+    if p > 0: tx(d, 6, 4, "HEAD OF TRACK ENGINEERING", MUT)
+    q = ease(seg(p, .05, .45))
     if q > 0:
-        r(d, X(2016) + 1, 36, X(2016) + 1 + int((X(2027) - 3 - X(2016)) * q), 50, FER)
-        n = 1 + int(q * 10.999)
-        if q >= 1: tx(d, X(2016) + 5, 41, "HEAD OF TRACK ENGINEERING, 11 SEASONS", BG)
-        else: tx(d, X(2016) + 5, 41, f"{n} SEASON" + ("" if n == 1 else "S"), BG)
-    if p > .50: tx(d, 6, 64, "TWO SENIOR EXITS IN FIVE DAYS", INK)
+        r(d, 6, 14, 6 + int(128 * q), 30, FER)
+        n = min(11, 1 + int(q * 11)); tx(d, 10, 20, f"{n} SEASON" + ("" if n == 1 else "S"), BG)
+        tx(d, 6, 34, "2016", MUT)
+        if q >= 1: rtx(d, 134, 34, "2026", MUT)
     for k, (dt, nm) in enumerate([("14 DEC", "VASSEUR"), ("18 DEC", "TOGNINALLI")]):
-        q = ease(seg(p, .55 + k*.12, .65 + k*.12))
+        q = ease(seg(p, .52 + k*.15, .62 + k*.15))
         if q <= 0: continue
-        x = 6 + k*96; hgt = int(30 * q)
-        r(d, x, 74 + 30 - hgt, x + 90, 104, BOXC); r(d, x, 74 + 30 - hgt, x + 2, 104, FER)
-        if q >= 1: tx(d, x + 8, 80, dt, MUT); tx(d, x + 8, 90, nm + " OUT", INK)
-    if p > .85: r(d, 6, 118, 194, 119, BOXC)
-    if p > .90: tx(d, 6, 128, "NEXT UP: SF-27 LAUNCH, 17 FEB 2027", GREEN)
+        x = 6 + k*66; h = int(34 * q)
+        r(d, x, 84 - h, x + 62, 84, BOXC); r(d, x, 84 - h, x + 2, 84, FER)
+        if q >= 1: tx(d, x + 7, 58, dt, MUT); tx(d, x + 7, 70, nm, INK)
+    if p > .9: tx(d, 6, 96, "TWO EXITS IN FIVE DAYS", GREEN)
     return im
 
 def ch_cad(p):
-    im = Image.new("RGB", (200, SHC), BG); d = ImageDraw.Draw(im)
-    tx(d, 6, 4, "GM ENGINE PLANT, CONCORD NC", INK); tx(d, 6, 12, "WHAT IS INSIDE", MUT)
-    rows = [("ENGINE DYNO CELLS", 9), ("COMPONENT TEST CELLS", 6), ("BATTERY TEST LAB", 1), ("MACHINE SHOP", 1)]
-    total = 17; i_all = 0
-    for k, (lab, n) in enumerate(rows):
-        y = 26 + k*26; shown = 0
+    im = Image.new("RGB", (CW, CH_), BG); d = ImageDraw.Draw(im)
+    rows = [("DYNO CELL", 9, 4), ("TEST CELL", 6, 34), ("BATTERY LAB", 1, 64)]
+    i_all = 0
+    for lab, n, y in rows:
+        shown = 0
         for i in range(n):
-            t0 = .05 + i_all / total * .75; i_all += 1
-            q = seg(p, t0, t0 + .04)
+            t0 = .03 + i_all / 16 * .72; i_all += 1
+            q = seg(p, t0, t0 + .035)
             if q <= 0: continue
-            if k == 0 or shown == 0: pass
-            sz = int(12 * ease(q)); cx, cy = 6 + i*16 + 6, y + 14
-            r(d, cx - sz//2, cy - sz//2, cx - sz//2 + sz, cy - sz//2 + sz, CAD); shown += 1
-        if shown: tx(d, 6, y, lab, MUT); tx(d, 6 + shown*16 + 4, y + 12, str(shown), INK)
-    if p > .88: tx(d, 6, 134, "BUILDS THE WORKS V8 FOR 2030", GREEN)
+            sz = max(1, int(12 * ease(q))); cx, cy = 6 + i*14 + 6, y + 16
+            r(d, cx - sz//2, cy - sz//2, cx - sz//2 + sz - 1, cy - sz//2 + sz - 1, CAD); shown += 1
+        if shown:
+            s = lab if (lab.endswith("LAB") or shown == 1) else lab + "S"
+            tx(d, 6, y, f"{shown} {s}", INK)
+    if p > .88: tx(d, 6, 92, "V8 FOR 2030", GREEN, 2)
     return im
 
 CHA = {"mcl": ch_mcl, "fer": ch_fer, "cad": ch_cad}
-BIG = {"mcl": "1 JULY 2027", "fer": "11 SEASONS", "cad": "9 DYNO CELLS"}
-BIGSUB = {"mcl": "MCLAREN CHIEF RACING OFFICER", "fer": "AS FERRARI'S HEAD OF TRACK ENGINEERING", "cad": "FOR CADILLAC'S OWN 2030 V8"}
-ORDER = ["mcl", "fer", "cad"]
 
-# ---------- static layers
+# ---------- layers
 def rbase(seed=1):
     im = Image.new("RGB", (RW, RH), C["paper"]); d = ImageDraw.Draw(im); rr = random.Random(seed)
     for _ in range(2100):
         x, y = rr.randrange(0, RW, G), rr.randrange(0, RH, G); R(d, x, y, x + G, y + G, C["speck"])
     R(d, 40, RH - 150, RW - 40, RH - 145, C["ink"]); flag(d, 40, RH - 125)
     text(im, 85, RH - 100, "THE PIXEL PADDOCK", "label", C["ink"])
-    text(im, 85 + tlen("label", "THE PIXEL PADDOCK") + 30, RH - 100, DATE, "label", C["mute"])
     return im
 BASE = rbase()
 
-def story_layer(k):
-    key = ORDER[k]; im = BASE.copy(); d = ImageDraw.Draw(im)
-    tabs_at(im, d, ORDER, k, 220, w=RW)
-    text(im, 40, 340, "NEWS FLASH NO. 5", "labelb", C["red"])
-    return im
-LAYERS = [story_layer(k) for k in range(3)]
+def progress(im, d, k):
+    sw = (RW - 80 - 2*12) // 3
+    for i in range(3):
+        x0 = 40 + i*(sw + 12); R(d, x0, 290, x0 + sw, 302, SECT[k] if i == k else C["rule"])
 
-def headline_img(key):
-    im = Image.new("RGB", (RW, 340), C["paper"]); y = headline(im, HEAD[key], top=40)
-    return im.crop((0, 0, RW, y + 10))
-HEADS = {k: headline_img(k) for k in ORDER}
+def headline_xl(key):
+    im = Image.new("RGB", (RW, 420), C["paper"]); base = snap(30 + cap("headxl")); lh = cap("headxl") + 40
+    for ln in RHEAD[key].split("|"):
+        text(im, 40, base, ln, "headxl", C["ink"]); base += lh
+    return im.crop((0, 0, RW, base - lh + 30))
+HEADS = {k: headline_xl(k) for k in ORDER}
 
-def big_img(key):
-    im = Image.new("RGB", (RW, 200), C["paper"])
-    text(im, 40, 70, BIG[key], "head", GREEN)
-    text(im, 40, 140, BIGSUB[key], "labelb", C["ink"])
-    return im
-
-# ---------- timeline
-INTRO, STORY, OUTRO = 1.6, 6.0, 2.2
+TITLE, STORY, OUTRO = 2.0, 7.0, 1.5
 def frame(t):
-    if t < INTRO:
-        im = BASE.copy(); d = ImageDraw.Draw(im); q = ease(seg(t, 0, .5))
-        text(im, 40, 720, "NEWS FLASH", "head", C["ink"])
-        text(im, 40, 820, "NO. 5", "head", C["red"])
-        R(d, 40, 870, 41 + int(999 * q), 880, C["red"])
-        if t > .7: text(im, 40, 960, "3 STORIES, 3 CHARTS", "labelb", GREEN)
-        for i, key in enumerate(ORDER):
-            if t > .9 + i*.15: text(im, 40, 1040 + i*60, f"{i+1} {STORIES[key]['tab']}", "labelb", C["ink"])
+    if t < TITLE:
+        im = BASE.copy(); d = ImageDraw.Draw(im); q = ease(seg(t, 0, .6))
+        text(im, 40, 820, "F1", "headxl", C["red"])
+        text(im, 40, 930, "NEWS FLASH", "headxl", C["ink"])
+        R(d, 40, 975, 41 + int(999 * q), 990, C["red"])
+        if t > .5: text(im, 40, 1080, "20 DECEMBER 2026", "labelb", C["mute"])
         return im
-    t -= INTRO
+    t -= TITLE
     if t < 3 * STORY:
         k = int(t // STORY); lt = t - k*STORY; key = ORDER[k]
-        im = LAYERS[k].copy(); d = ImageDraw.Draw(im)
-        h = HEADS[key]; q = ease(seg(lt, 0, .4))
-        im.paste(h, (int(-RW * (1 - q)), 360))
-        p = seg(lt, .5, 4.2)
-        yb = framed(im, CHA[key](p), 40, 360 + h.height + 40)
-        if lt > 4.3:
-            im.paste(big_img(key), (0, yb + 40))
-        nxt = f"NEXT: {STORIES[ORDER[k+1]]['teaser']}  >>>" if k < 2 else "THAT'S ALL 3"
-        if lt > 4.8: text(im, 40, RH - 240, nxt, "labelb", C["red"])
+        im = BASE.copy(); d = ImageDraw.Draw(im); progress(im, d, k)
+        h = HEADS[key]; q = ease(seg(lt, 0, .45))
+        im.paste(h, (int(-RW * (1 - q)), 350))
+        p = seg(lt, .9, 5.0)
+        ch = CHA[key](p); framed(im, ch, 50, 350 + h.height + 60, s=SC)
         return im
     t -= 3 * STORY
     im = BASE.copy(); d = ImageDraw.Draw(im); q = ease(seg(t, 0, .4))
-    text(im, 40, 760, "FOLLOW", "head", C["ink"]); text(im, 40, 860, "FOR MORE", "head", C["ink"])
-    R(d, 40, 910, 41 + int(999 * q), 920, GREEN)
-    text(im, 40, 1000, "@THE.PIXEL.PADDOCK", "labelb", GREEN)
+    text(im, 40, 880, "FOLLOW", "headxl", C["ink"])
+    R(d, 40, 925, 41 + int(999 * q), 940, GREEN)
+    text(im, 40, 1030, "@THE.PIXEL.PADDOCK", "labelb", GREEN)
     return im
 
 if __name__ == "__main__":
-    total = INTRO + 3 * STORY + OUTRO; n = int(total * FPS)
-    if len(sys.argv) > 1:   # stills: python3 reel_newsflash5.py 2.5 6 ...
+    total = TITLE + 3 * STORY + OUTRO; n = int(total * FPS)
+    if len(sys.argv) > 1:
         for s in sys.argv[1:]: frame(float(s)).save(f"/tmp/rf_{s}.png")
         sys.exit()
     out = os.path.join(OUTDIR, "reel.mp4")
@@ -159,4 +136,4 @@ if __name__ == "__main__":
                            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-preset", "medium", "-c:a", "aac", "-movflags", "+faststart", out], stdin=subprocess.PIPE)
     for i in range(n): ff.stdin.write(frame(i / FPS).tobytes())
     ff.stdin.close(); ff.wait()
-    frame(INTRO + 5.5).save(os.path.join(OUTDIR, "cover.png")); print("reel done", n, "frames")
+    frame(TITLE + 6.5).save(os.path.join(OUTDIR, "cover.png")); print("reel done", n, "frames")
